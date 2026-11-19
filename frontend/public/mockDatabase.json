@@ -1,0 +1,554 @@
+{
+  "meta": {
+    "product": "NexusOMS",
+    "module": "Marketing & Growth",
+    "schemaVersion": 2,
+    "environment": "DEMO",
+    "dataNotice": "Toàn bộ fixture là dữ liệu giả lập; không phải kết quả vận hành thật.",
+    "period": {
+      "start": "2026-11-01",
+      "end": "2026-11-16",
+      "timezone": "Asia/Ho_Chi_Minh",
+      "snapshotAt": "2026-11-19T09:00:00Z"
+    },
+    "definitionVersion": "growth-metrics-v2",
+    "roles": [
+      "Growth Analyst",
+      "Finance Reviewer",
+      "Budget Owner",
+      "Admin"
+    ],
+    "scope": {
+      "legalEntityId": "LE-DEMO",
+      "shopId": "SHOP-DEMO",
+      "shopName": "Demo shop",
+      "channel": "TIKTOK",
+      "currency": "VND"
+    }
+  },
+  "navigation": [
+    {
+      "id": "report",
+      "label": "Báo cáo hiệu quả",
+      "icon": "ChartNoAxesCombined",
+      "group": "GROWTH"
+    },
+    {
+      "id": "attribution",
+      "label": "Đối chiếu attribution",
+      "icon": "GitCompareArrows",
+      "group": "GROWTH"
+    },
+    {
+      "id": "offers",
+      "label": "Offer / Booking / Live",
+      "icon": "BadgePercent",
+      "group": "GROWTH"
+    },
+    {
+      "id": "proposals",
+      "label": "Đề xuất tối ưu",
+      "icon": "ClipboardCheck",
+      "group": "GROWTH"
+    },
+    {
+      "id": "imports",
+      "label": "Nhập liệu & batch",
+      "icon": "Upload",
+      "group": "DATA"
+    },
+    {
+      "id": "exceptions",
+      "label": "Hồ sơ ngoại lệ",
+      "icon": "TriangleAlert",
+      "group": "DATA"
+    },
+    {
+      "id": "sources",
+      "label": "Cấu hình nguồn",
+      "icon": "Cable",
+      "group": "ADMIN"
+    },
+    {
+      "id": "exports",
+      "label": "Báo cáo & xuất",
+      "icon": "FileDown",
+      "group": "ADMIN"
+    }
+  ],
+  "dimensions": {
+    "shops": [
+      {
+        "id": "SHOP-DEMO",
+        "label": "Demo shop",
+        "legalEntityId": "LE-DEMO"
+      }
+    ],
+    "channels": [
+      {
+        "id": "TIKTOK",
+        "label": "TikTok"
+      },
+      {
+        "id": "SHOPEE",
+        "label": "Shopee"
+      },
+      {
+        "id": "D2C",
+        "label": "D2C"
+      }
+    ],
+    "periods": [
+      {
+        "id": "last30",
+        "label": "30 ngày gần nhất"
+      },
+      {
+        "id": "month",
+        "label": "Tháng hiện tại"
+      },
+      {
+        "id": "custom",
+        "label": "Tùy chỉnh"
+      }
+    ]
+  },
+  "report": {
+    "coverage": {
+      "knownDays": 1,
+      "totalDays": 16,
+      "knownSpendDays": 1,
+      "sourceAge": "3 ngày",
+      "status": "PARTIAL"
+    },
+    "kpis": [
+      {
+        "id": "spend",
+        "label": "Chi phí ghi nhận",
+        "amountMinor": 100000,
+        "currency": "VND",
+        "status": "PARTIAL",
+        "source": "TikTok Ads · BOOKING"
+      },
+      {
+        "id": "platformConversion",
+        "label": "Conversion nền tảng",
+        "value": null,
+        "status": "MISSING",
+        "source": "Chưa có conversion event"
+      },
+      {
+        "id": "omsOrders",
+        "label": "Đơn OMS",
+        "value": 1,
+        "status": "PROVISIONAL",
+        "source": "H07 · AWAITING_SHIPMENT"
+      },
+      {
+        "id": "unattributed",
+        "label": "Doanh thu chưa gán",
+        "amountMinor": 417100,
+        "currency": "VND",
+        "status": "UNATTRIBUTED",
+        "source": "ORDER-DEMO"
+      },
+      {
+        "id": "contribution",
+        "label": "Biên đóng góp",
+        "amountMinor": null,
+        "currency": "VND",
+        "status": "INSUFFICIENT",
+        "source": "Thiếu COGS và attribution"
+      }
+    ],
+    "rows": [
+      {
+        "rowId": "SPEND-DEMO",
+        "channel": "TIKTOK",
+        "channelName": "TikTok",
+        "adAccountId": "ADS-DEMO",
+        "campaignId": null,
+        "campaignName": "Unattributed · thiếu campaign ID",
+        "costType": "BOOKING",
+        "periodStart": "2026-11-01",
+        "periodEnd": "2026-11-16",
+        "spendMinor": 100000,
+        "currency": "VND",
+        "platformConversions": null,
+        "platformConversionValueMinor": null,
+        "omsOrders": 1,
+        "omsOrderValueMinor": 417100,
+        "sourceOrderId": "ORDER-DEMO",
+        "sourceOrderState": "AWAITING_SHIPMENT",
+        "refundMinor": null,
+        "feesMinor": 91677,
+        "cogsMinor": null,
+        "contributionMinor": null,
+        "platformRoas": null,
+        "internalRoas": null,
+        "attributionStatus": "UNATTRIBUTED",
+        "qualityStatus": "PARTIAL",
+        "evidence": [
+          "SPEND-DEMO",
+          "ORDER-DEMO",
+          "INC-1",
+          "INC-2",
+          "PAY-DEMO"
+        ]
+      }
+    ],
+    "dailySeries": [
+      {
+        "date": "2026-11-16",
+        "spendMinor": 100000,
+        "omsSalesMinor": 417100,
+        "coverage": "PARTIAL"
+      }
+    ],
+    "qualityNotes": [
+      {
+        "status": "warning",
+        "title": "Campaign chưa được định danh",
+        "detail": "Chi phí fixture thiếu campaignId. Không phân bổ doanh thu đơn theo shop sang campaign."
+      },
+      {
+        "status": "warning",
+        "title": "Chưa đủ điều kiện tính biên cuối cùng",
+        "detail": "Chưa có COGS; đơn OMS còn AWAITING_SHIPMENT và payout chưa có đối chiếu ngân hàng."
+      },
+      {
+        "status": "info",
+        "title": "Dữ liệu chỉ có 1 ngày trong kỳ",
+        "detail": "Không suy diễn các ngày chưa nhập thành chi phí bằng 0."
+      }
+    ]
+  },
+  "attribution": {
+    "policy": {
+      "id": "ATTR-DEMO-V1",
+      "version": 1,
+      "name": "Chưa cấu hình cửa sổ attribution",
+      "windowDays": null,
+      "model": "UNCONFIGURED",
+      "status": "DRAFT"
+    },
+    "rows": [
+      {
+        "orderId": "ORDER-DEMO",
+        "shopId": "SHOP-DEMO",
+        "channel": "TIKTOK",
+        "campaignId": null,
+        "campaignName": null,
+        "clickId": null,
+        "eventId": null,
+        "eventSource": null,
+        "platformReportedValueMinor": null,
+        "omsOrderValueMinor": 417100,
+        "currency": "VND",
+        "orderState": "AWAITING_SHIPMENT",
+        "attributionStatus": "UNATTRIBUTED",
+        "reason": "Thiếu campaignId và click/event evidence",
+        "evidence": [
+          "orders.csv · sourceLineId=LINE-DEMO",
+          "spend.csv · sourceRowId=SPEND-DEMO"
+        ]
+      }
+    ],
+    "checks": [
+      {
+        "id": "dedup",
+        "label": "Browser / server event dedup",
+        "status": "NOT_CONFIGURED"
+      },
+      {
+        "id": "window",
+        "label": "Attribution window",
+        "status": "NOT_CONFIGURED"
+      },
+      {
+        "id": "weight",
+        "label": "Tổng trọng số ≤ 100%",
+        "status": "NOT_RUN"
+      }
+    ]
+  },
+  "offers": {
+    "thresholds": {
+      "minimumContributionMinor": null,
+      "currency": "VND",
+      "approvalRequired": true
+    },
+    "scenarios": [],
+    "costComponents": [
+      {
+        "id": "ads",
+        "label": "Chi Ads"
+      },
+      {
+        "id": "booking",
+        "label": "Booking / livestream"
+      },
+      {
+        "id": "voucher",
+        "label": "Voucher người bán tài trợ"
+      },
+      {
+        "id": "commission",
+        "label": "Hoa hồng"
+      },
+      {
+        "id": "cogs",
+        "label": "Giá vốn"
+      },
+      {
+        "id": "shipping",
+        "label": "Vận chuyển người bán chịu"
+      },
+      {
+        "id": "fees",
+        "label": "Phí"
+      }
+    ],
+    "coverageStatus": "NO_SCENARIO_DATA"
+  },
+  "proposals": {
+    "items": [],
+    "rules": {
+      "minimumSample": null,
+      "minimumSpendMinor": null,
+      "attributionWindowDays": null,
+      "ruleVersion": "proposal-rules-v1",
+      "allowScaleWithoutCoverage": false
+    },
+    "statusDefinitions": [
+      "DRAFT",
+      "PROPOSED",
+      "APPROVED",
+      "REJECTED",
+      "REOPENED",
+      "REVIEWED",
+      "WITHDRAWN"
+    ]
+  },
+  "imports": {
+    "sources": [
+      "TIKTOK_ADS",
+      "BOOKING",
+      "LIVESTREAM",
+      "OMS_OUTCOME",
+      "FINANCE_SETTLEMENT"
+    ],
+    "acceptedHeaders": {
+      "spend": [
+        "channel",
+        "shopId",
+        "accountId",
+        "campaignId",
+        "costType",
+        "periodStart",
+        "periodEnd",
+        "amountMinor",
+        "currency",
+        "sourceRowId"
+      ],
+      "orders": [
+        "legalEntityId",
+        "channel",
+        "shopId",
+        "sourceOrderId",
+        "sourceLineId",
+        "sourceRevision",
+        "sourceState",
+        "listingId",
+        "variantId",
+        "qty",
+        "netMinor",
+        "currency",
+        "orderAt"
+      ],
+      "income": [
+        "channel",
+        "shopId",
+        "sourceRowId",
+        "sourceOrderId",
+        "transactionType",
+        "amountMinor",
+        "currency",
+        "payoutId"
+      ]
+    },
+    "batches": [
+      {
+        "batchId": "BATCH-DEMO-001",
+        "source": "TIKTOK_ADS",
+        "fileName": "spend.csv",
+        "scope": "LE-DEMO / SHOP-DEMO / TIKTOK",
+        "checksum": "fixture-spend-demo-v1",
+        "rowsTotal": 1,
+        "accepted": 1,
+        "duplicate": 0,
+        "rejected": 0,
+        "status": "COMMITTED",
+        "mappingVersion": 1,
+        "createdAt": "2026-11-16T09:00:00Z",
+        "fixture": true
+      }
+    ],
+    "sampleRows": {
+      "spend": [
+        {
+          "channel": "TIKTOK",
+          "shopId": "SHOP-DEMO",
+          "accountId": "ADS-DEMO",
+          "campaignId": "",
+          "costType": "BOOKING",
+          "periodStart": "2026-11-01",
+          "periodEnd": "2026-11-16",
+          "amountMinor": "100000",
+          "currency": "VND",
+          "sourceRowId": "SPEND-DEMO"
+        }
+      ]
+    }
+  },
+  "exceptions": {
+    "items": [
+      {
+        "caseId": "GRO-EX-DEMO-001",
+        "type": "UNATTRIBUTED_ORDER",
+        "title": "Đơn chưa có campaign mapping",
+        "scope": "LE-DEMO / SHOP-DEMO / TIKTOK",
+        "owner": "Growth Analyst",
+        "dueAt": "2026-11-20",
+        "reason": "Không có campaignId hoặc click/event evidence để đối chiếu.",
+        "evidence": [
+          "ORDER-DEMO",
+          "SPEND-DEMO",
+          "LINE-DEMO"
+        ],
+        "action": null,
+        "verifiedOutcome": null,
+        "status": "NEW",
+        "createdAt": "2026-11-16T09:10:00Z",
+        "history": [
+          {
+            "state": "NEW",
+            "actor": "System",
+            "at": "2026-11-16T09:10:00Z",
+            "note": "Tạo từ dòng import thiếu mapping."
+          }
+        ]
+      }
+    ]
+  },
+  "sources": {
+    "mode": "LOCAL",
+    "singleWriter": true,
+    "activeWriter": "CSV importer",
+    "mappingVersion": 1,
+    "sources": [
+      {
+        "id": "TIKTOK_ADS",
+        "label": "TikTok Ads",
+        "authority": "LOCAL_IMPORT",
+        "status": "ACTIVE",
+        "lastCheckpoint": "2026-11-16T09:00:00Z",
+        "openWork": 1
+      },
+      {
+        "id": "OMS_OUTCOME",
+        "label": "OMS order outcomes",
+        "authority": "H07 projection",
+        "status": "READ_ONLY",
+        "lastCheckpoint": "2026-11-16T08:00:00Z",
+        "openWork": 1
+      },
+      {
+        "id": "FINANCE_SETTLEMENT",
+        "label": "Finance settlement",
+        "authority": "H13 projection",
+        "status": "READ_ONLY",
+        "lastCheckpoint": null,
+        "openWork": 0
+      }
+    ],
+    "cutover": {
+      "phase": "IDLE",
+      "steps": [
+        "PRECHECK",
+        "FREEZE",
+        "IMPORT",
+        "RECONCILE",
+        "CUTOVER"
+      ],
+      "openWork": 1
+    }
+  },
+  "exports": {
+    "timezone": "Asia/Ho_Chi_Minh",
+    "snapshotAt": "2026-11-19T09:00:00Z",
+    "definitionVersion": "growth-metrics-v2",
+    "unknownCount": 6,
+    "scope": "LE-DEMO / SHOP-DEMO",
+    "formats": [
+      "CSV"
+    ]
+  },
+  "contracts": {
+    "schemaVersion": 2,
+    "requestEnvelope": [
+      "messageId",
+      "contractId",
+      "schemaVersion",
+      "kind",
+      "source",
+      "target",
+      "legalEntityId",
+      "correlationId",
+      "occurredAt",
+      "recordedAt",
+      "idempotencyKey",
+      "data"
+    ],
+    "responseEnvelope": [
+      "messageId",
+      "contractId",
+      "schemaVersion",
+      "correlationId",
+      "processedAt",
+      "outcome",
+      "data"
+    ],
+    "integrations": [
+      {
+        "contractId": "H07",
+        "event": "OrderOutcomeUpdated",
+        "owner": "OMS",
+        "joinKeys": [
+          "channel",
+          "shopId",
+          "orderId",
+          "orderVersion"
+        ]
+      },
+      {
+        "contractId": "H12",
+        "event": "RefundOutcome",
+        "owner": "FIN/Adapter",
+        "joinKeys": [
+          "refundId",
+          "sourceRefundId"
+        ]
+      },
+      {
+        "contractId": "H13",
+        "event": "SettlementOutcome",
+        "owner": "Finance",
+        "joinKeys": [
+          "settlementId",
+          "settlementVersion"
+        ]
+      }
+    ]
+  }
+}

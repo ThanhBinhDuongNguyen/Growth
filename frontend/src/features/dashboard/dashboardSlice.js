@@ -2,14 +2,15 @@ import { createSlice } from '@reduxjs/toolkit'
 
 const dashboardSlice = createSlice({
   name: 'dashboard',
-  initialState: { activeReport: 'Overview', attribution: 'Last touch', period: 'Last 30 days', frequency: 'Daily' },
+  initialState: { activeReport: 'report', period: '2026-11', shop: 'SHOP-DEMO', channel: 'TIKTOK', role: 'Growth Analyst' },
   reducers: {
     setActiveReport: (state, action) => { state.activeReport = action.payload },
-    setAttribution: (state, action) => { state.attribution = action.payload },
     setPeriod: (state, action) => { state.period = action.payload },
-    setFrequency: (state, action) => { state.frequency = action.payload },
+    setShop: (state, action) => { state.shop = action.payload },
+    setChannel: (state, action) => { state.channel = action.payload },
+    setRole: (state, action) => { state.role = action.payload },
   },
 })
 
-export const { setActiveReport, setAttribution, setFrequency, setPeriod } = dashboardSlice.actions
+export const { setActiveReport, setPeriod, setShop, setChannel, setRole } = dashboardSlice.actions
 export default dashboardSlice.reducer

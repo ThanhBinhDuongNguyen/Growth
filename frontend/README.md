@@ -1,16 +1,31 @@
-# React + Vite
+# NexusOMS · Marketing & Growth
 
-This template provides a minimal setup to get React working in Vite with HMR and some ESLint rules.
+Frontend prototype cho các màn hình GRO-01 đến GRO-08. Dữ liệu hiện lấy qua `growthService` từ `public/mockDatabase.json`; fixture được dựng từ các sample nội bộ và luôn được gắn nhãn DEMO.
 
-Currently, two official plugins are available:
+## Chạy ứng dụng
 
-- [@vitejs/plugin-react](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react) uses [Oxc](https://oxc.rs)
-- [@vitejs/plugin-react-swc](https://github.com/vitejs/vite-plugin-react/blob/main/packages/plugin-react-swc) uses [SWC](https://swc.rs/)
+```powershell
+npm install
+npm run dev
+```
 
-## React Compiler
+Kiểm tra trước khi bàn giao:
 
-The React Compiler is not enabled on this template because of its impact on dev & build performances. To add it, see [this documentation](https://react.dev/learn/react-compiler/installation).
+```powershell
+npm run lint
+npm run build
+```
 
-## Expanding the ESLint configuration
+## Cấu trúc
 
-If you are developing a production application, we recommend using TypeScript with type-aware lint rules enabled. Check out the [TS template](https://github.com/vitejs/vite/tree/main/packages/create-vite/template-react-ts) for information on how to integrate TypeScript and [`typescript-eslint`](https://typescript-eslint.io) in your project.
+- `src/pages/growth/` — màn hình báo cáo, attribution, offer margin, proposals, imports, exceptions, sources và export.
+- `src/components/growth/` — panel, bảng, trạng thái và notice dùng chung.
+- `src/components/layout/` — sidebar và bộ lọc phạm vi/vai trò.
+- `src/features/dashboard/` — Redux state cho điều hướng, kỳ, shop, kênh và vai trò demo.
+- `src/services/` — lớp fetch dữ liệu để thay fixture bằng API backend.
+- `src/utils/` — đọc CSV, xuất CSV, định dạng tiền/số.
+- `public/mockDatabase.json` — fixture v2, số tiền VND nguyên, có trạng thái coverage và source evidence.
+
+## Phạm vi prototype
+
+Thao tác nhập batch, proposal, exception và scenario được giữ trong `localStorage`; chúng chưa ghi xuống database/backend. Chỉ có dữ liệu mẫu Demo shop · TikTok · 01–16/11/2026. Fixture cố ý giữ campaign attribution, COGS, refund và bank reconciliation ở trạng thái chưa đủ dữ liệu. CSV nhập vào cần map sang schema nội bộ trước khi commit.

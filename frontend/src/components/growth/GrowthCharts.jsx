@@ -1,24 +1,23 @@
 import { Area, Bar, BarChart, CartesianGrid, Cell, ComposedChart, Pie, PieChart, ReferenceLine, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
 import { money } from '../../utils/format'
 
-const COLORS = ['#7567ef', '#12966e', '#d49a36', '#96a2b5']
+const COLORS = ['var(--chart-1)', 'var(--chart-2)', '#d49a36', '#96a2b5']
 const shortDate = date => new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: 'short', timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`))
 const compactMoney = value => new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(value)
 
-function ChartFrame({ title, detail, children }) {
-  return <section className="growth-chart-card"><header><div><h3>{title}</h3><p>{detail}</p></div></header><div className="growth-chart">{children}</div></section>
+function ChartFrame({ title, detail, children, footer }) {
+  return <section className="growth-chart-card"><header><div><h3>{title}</h3><p>{detail}</p></div></header><div className="growth-chart">{children}</div>{footer}</section>
 }
 
 export function SpendRevenueChart({ series = [], currency = 'VND', knownDays = 0, totalDays = 0 }) {
   const data = series.filter(point => point.spendMinor != null || point.omsSalesMinor != null)
-  return <ChartFrame title="Chi phí & doanh thu OMS theo ngày" detail={`${knownDays}/${totalDays} ngày có dữ liệu · doanh thu OMS chưa được gán campaign`}>
+  return <ChartFrame title="Chi phí & doanh thu OMS theo ngày" detail={`${knownDays}/${totalDays} ngày có dữ liệu · doanh thu OMS chưa được gán campaign`} footer={<div className="chart-legend"><span><i className="legend-spend"/>Chi phí đã nhập</span><span><i className="legend-sales"/>Doanh thu đơn OMS, chưa attribution</span></div>}>
     {data.length ? <ResponsiveContainer width="100%" height="100%"><ComposedChart data={data} margin={{ top: 10, right: 16, bottom: 2, left: 8 }}>
-      <defs><linearGradient id="oms-sales-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="#7669f4" stopOpacity={0.2}/><stop offset="95%" stopColor="#7669f4" stopOpacity={0.015}/></linearGradient></defs>
-      <CartesianGrid stroke="#e8edf3" strokeDasharray="4 5" vertical={false}/><XAxis dataKey="date" tickFormatter={shortDate} tickLine={false} axisLine={false} tick={{ fill:'#8795a9',fontSize:11 }}/><YAxis tickFormatter={compactMoney} tickLine={false} axisLine={false} width={58} tick={{ fill:'#8795a9',fontSize:10 }}/>
-      <Tooltip labelFormatter={shortDate} formatter={(value,name)=>[money(value,currency),name]} contentStyle={{ border:'1px solid #dfe5ed',borderRadius:10,fontSize:12 }}/>
-      <Bar dataKey="spendMinor" name="Chi phí" fill="#149875" radius={[4,4,0,0]} maxBarSize={28}/><Area dataKey="omsSalesMinor" name="Doanh thu OMS" type="monotone" stroke="#7060f4" strokeWidth={2.5} fill="url(#oms-sales-fill)" connectNulls={false} dot={{ r:4,fill:'#fff',stroke:'#7060f4',strokeWidth:2 }} activeDot={{ r:5 }}/>
+      <defs><linearGradient id="oms-sales-fill" x1="0" y1="0" x2="0" y2="1"><stop offset="0%" stopColor="var(--chart-1)" stopOpacity={0.2}/><stop offset="95%" stopColor="var(--chart-1)" stopOpacity={0.015}/></linearGradient></defs>
+      <CartesianGrid stroke="var(--line)" strokeDasharray="4 5" vertical={false}/><XAxis dataKey="date" tickFormatter={shortDate} tickLine={false} axisLine={false} tick={{ fill:'var(--muted)',fontSize:11 }}/><YAxis tickFormatter={compactMoney} tickLine={false} axisLine={false} width={58} tick={{ fill:'var(--muted)',fontSize:10 }}/>
+      <Tooltip labelFormatter={shortDate} formatter={(value,name)=>[money(value,currency),name]} contentStyle={{ border:'1px solid var(--line)',borderRadius:10,fontSize:12 }}/>
+      <Bar dataKey="spendMinor" name="Chi phí" fill="var(--chart-2)" radius={[4,4,0,0]} maxBarSize={28}/><Area dataKey="omsSalesMinor" name="Doanh thu OMS" type="monotone" stroke="var(--chart-1)" strokeWidth={2.5} fill="url(#oms-sales-fill)" connectNulls={false} dot={{ r:4,fill:'#fff',stroke:'var(--chart-1)',strokeWidth:2 }} activeDot={{ r:5 }}/>
     </ComposedChart></ResponsiveContainer> : <p className="chart-empty">Chưa có điểm dữ liệu cho biểu đồ.</p>}
-    <div className="chart-legend"><span><i className="legend-spend"/>Chi phí đã nhập</span><span><i className="legend-sales"/>Doanh thu đơn OMS, chưa attribution</span></div>
   </ChartFrame>
 }
 
@@ -32,6 +31,6 @@ export function AttributionMixChart({ rows = [] }) {
 
 export function ContributionBreakdownChart({ data = [] }) {
   return <ChartFrame title="Phân rã doanh thu và chi phí" detail="Doanh thu ở bên phải mốc 0; các khoản chi phí ở bên trái.">
-    <ResponsiveContainer width="100%" height="100%"><BarChart data={data} layout="vertical" margin={{ top:8,right:14,bottom:4,left:12 }}><CartesianGrid stroke="#e8edf3" strokeDasharray="4 5" horizontal={false}/><XAxis type="number" tickFormatter={compactMoney} tickLine={false} axisLine={false} tick={{ fill:'#8795a9',fontSize:10 }}/><YAxis type="category" dataKey="label" width={150} tickLine={false} axisLine={false} tick={{ fill:'#5c6b80',fontSize:11 }}/><ReferenceLine x={0} stroke="#9aa6b7"/><Tooltip formatter={value=>money(Math.abs(value))} contentStyle={{ border:'1px solid #dfe5ed',borderRadius:10,fontSize:12 }}/><Bar dataKey="value" name="VND" radius={[0,4,4,0]}>{data.map(item=><Cell key={item.label} fill={item.value<0?'#d98470':'#159774'}/>)}</Bar></BarChart></ResponsiveContainer>
+    <ResponsiveContainer width="100%" height="100%"><BarChart data={data} layout="vertical" margin={{ top:8,right:14,bottom:4,left:12 }}><CartesianGrid stroke="var(--line)" strokeDasharray="4 5" horizontal={false}/><XAxis type="number" tickFormatter={compactMoney} tickLine={false} axisLine={false} tick={{ fill:'var(--muted)',fontSize:10 }}/><YAxis type="category" dataKey="label" width={150} tickLine={false} axisLine={false} tick={{ fill:'var(--muted)',fontSize:11 }}/><ReferenceLine x={0} stroke="#9aa6b7"/><Tooltip formatter={value=>money(Math.abs(value))} contentStyle={{ border:'1px solid var(--line)',borderRadius:10,fontSize:12 }}/><Bar dataKey="value" name="VND" radius={[0,4,4,0]}>{data.map(item=><Cell key={item.label} fill={item.value<0?'#d98470':'var(--chart-2)'}/>)}</Bar></BarChart></ResponsiveContainer>
   </ChartFrame>
 }

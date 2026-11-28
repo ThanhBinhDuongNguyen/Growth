@@ -6,4 +6,5 @@ import { defineConfig } from 'vite'
 export default defineConfig({
   plugins: [react(), tailwindcss()],
   optimizeDeps: { include: ['d3-sankey'] },
+  server: { port: 3215, strictPort: true, proxy: { '/api': 'http://localhost:5115', '/internal': 'http://localhost:5115' } },
 })

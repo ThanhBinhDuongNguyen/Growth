@@ -1,0 +1,29 @@
+{
+  "schemaVersion": 2,
+  "legalEntityId": "LE-DEMO",
+  "shopId": "SHOP-DEMO",
+  "channel": "TIKTOK",
+  "currency": "VND",
+  "periodStart": "2026-11-01",
+  "periodEnd": "2026-11-16",
+  "spend": [{ "platform": "TIKTOK", "accountId": "ADS-DEMO", "campaignId": null, "costType": "BOOKING", "amountMinor": 100000, "sourceRowId": "SPEND-DEMO" }],
+  "dailySpend": [
+    ["TTK-CMP-001", "2026-11-01", 42000], ["TTK-CMP-001", "2026-11-02", 51000],
+    ["TTK-CMP-002", "2026-11-03", 48000], ["TTK-CMP-002", "2026-11-04", 64000],
+    ["TTK-CMP-003", "2026-11-05", 72000], ["TTK-CMP-003", "2026-11-06", 58000],
+    ["TTK-CMP-001", "2026-11-07", 85000], ["TTK-CMP-001", "2026-11-08", 79000],
+    ["TTK-CMP-002", "2026-11-09", 61000], ["TTK-CMP-002", "2026-11-10", 93000],
+    ["TTK-CMP-003", "2026-11-11", 88000], ["TTK-CMP-003", "2026-11-12", 104000],
+    ["TTK-CMP-001", "2026-11-13", 96000], ["TTK-CMP-002", "2026-11-14", 112000],
+    ["TTK-CMP-003", "2026-11-15", 129000], ["TTK-CMP-001", "2026-11-16", 119000]
+  ],
+  "campaigns": [
+    ["TTK-CMP-001", "TikTok · Brand awareness"],
+    ["TTK-CMP-002", "TikTok · Retargeting"],
+    ["TTK-CMP-003", "TikTok · Launch promotion"]
+  ],
+  "orders": [{ "orderId": "ORDER-DEMO", "lineId": "LINE-DEMO", "revision": 1, "state": "AWAITING_SHIPMENT", "netMinor": 417100, "occurredAt": "2026-11-16T08:00:00Z", "sourceRef": "orders.csv · sourceLineId=LINE-DEMO" }],
+  "income": [{ "sourceRowId": "INC-1", "transactionType": "REVENUE", "amountMinor": 417100 }, { "sourceRowId": "INC-2", "transactionType": "FEES", "amountMinor": -91677 }],
+  "source": "TIKTOK_ADS",
+  "createdAt": "2026-11-16T09:00:00Z"
+}

@@ -1,0 +1,44 @@
+{
+  "info": {
+    "name": "Growth API smoke tests",
+    "description": "Local Development only. Demo login is disabled outside ASPNETCORE_ENVIRONMENT=Development.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5115" },
+    { "key": "account", "value": "analyst" },
+    { "key": "csrfToken", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Get CSRF token",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/auth/csrf" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('CSRF token endpoint succeeds', () => pm.response.to.have.status(200));", "pm.environment.set('csrfToken', pm.response.json().requestToken);"] } }]
+    },
+    {
+      "name": "Development demo login",
+      "request": {
+        "method": "POST",
+        "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }],
+        "body": { "mode": "raw", "raw": "{\n  \"account\": \"{{account}}\"\n}", "options": { "raw": { "language": "json" } } },
+        "url": "{{baseUrl}}/api/auth/demo-login"
+      },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Development login succeeds', () => pm.response.to.have.status(200));", "pm.test('Server chooses the role and scope', () => pm.expect(pm.response.json()).to.have.property('scope'));"] } }]
+    },
+    {
+      "name": "Growth workspace metadata",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/growth/meta" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Metadata is scope-aware', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().meta.schemaVersion).to.eql(2); });"] } }]
+    },
+    {
+      "name": "Performance report",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/growth/report?shopId=SHOP-DEMO&channel=TIKTOK&from=2026-11-01&to=2026-11-16&currency=VND" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Report keeps aggregate daily spend unknown', () => { pm.response.to.have.status(200); const report = pm.response.json(); pm.expect(report.kpis[0].amountMinor).to.eql(100000); pm.expect(report.dailySeries[0].spendMinor).to.eql(null); });"] } }]
+    },
+    {
+      "name": "Out-of-scope shop is not found",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/growth/report?shopId=SHOP-OTHER&channel=TIKTOK" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Scope is enforced before report data is returned', () => pm.response.to.have.status(404));"] } }]
+    }
+  ]
+}

@@ -1,0 +1,157 @@
+{
+  "type": "object",
+  "properties": {
+    "messageId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "contractId": {
+      "const": "H12"
+    },
+    "schemaVersion": {
+      "const": 2
+    },
+    "kind": {
+      "const": "EVENT"
+    },
+    "source": {
+      "type": "string",
+      "minLength": 1
+    },
+    "target": {
+      "type": "string",
+      "minLength": 1
+    },
+    "legalEntityId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "correlationId": {
+      "type": "string",
+      "minLength": 1
+    },
+    "occurredAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "recordedAt": {
+      "type": "string",
+      "format": "date-time",
+      "pattern": "Z$"
+    },
+    "idempotencyKey": {
+      "type": "string",
+      "minLength": 1
+    },
+    "data": {
+      "type": "object",
+      "properties": {
+        "refundId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "rmaId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "orderId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "orderLineId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "shopId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "sourceRefundId": {
+          "type": "string",
+          "minLength": 1
+        },
+        "amountMinor": {
+          "type": "integer"
+        },
+        "currency": {
+          "type": "string",
+          "minLength": 1
+        },
+        "status": {
+          "type": "string",
+          "enum": [
+            "PENDING",
+            "COMPLETED",
+            "FAILED",
+            "REVERSED"
+          ]
+        },
+        "authority": {
+          "type": "string",
+          "enum": [
+            "CHANNEL",
+            "INTERNAL"
+          ]
+        },
+        "channel": {
+          "type": "string",
+          "enum": [
+            "TIKTOK",
+            "SHOPEE",
+            "D2C"
+          ]
+        }
+      },
+      "required": [
+        "refundId",
+        "orderId",
+        "orderLineId",
+        "shopId",
+        "amountMinor",
+        "currency",
+        "status",
+        "authority",
+        "channel"
+      ],
+      "additionalProperties": false,
+      "allOf": [
+        {
+          "if": {
+            "properties": {
+              "authority": {
+                "const": "CHANNEL"
+              }
+            },
+            "required": [
+              "authority"
+            ]
+          },
+          "then": {
+            "required": [
+              "sourceRefundId"
+            ]
+          }
+        }
+      ]
+    }
+  },
+  "required": [
+    "messageId",
+    "contractId",
+    "schemaVersion",
+    "kind",
+    "source",
+    "target",
+    "legalEntityId",
+    "correlationId",
+    "occurredAt",
+    "recordedAt",
+    "idempotencyKey",
+    "data"
+  ],
+  "additionalProperties": false,
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "urn:nexus:r2:H12:request",
+  "title": "H12 request"
+}

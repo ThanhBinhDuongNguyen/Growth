@@ -1,0 +1,30 @@
+{
+  "messageId": "messageId-demo",
+  "contractId": "H07",
+  "schemaVersion": 2,
+  "kind": "EVENT",
+  "source": "source-demo",
+  "target": "target-demo",
+  "legalEntityId": "legalEntityId-demo",
+  "correlationId": "correlationId-demo",
+  "occurredAt": "2026-11-16T08:00:00Z",
+  "recordedAt": "2026-11-16T08:00:00Z",
+  "idempotencyKey": "idempotencyKey-demo",
+  "data": {
+    "legalEntityId": "legalEntityId-demo",
+    "shopId": "shopId-demo",
+    "orderId": "orderId-demo",
+    "orderVersion": 1,
+    "currency": "VND",
+    "lines": [
+      {
+        "orderLineId": "orderLineId-demo",
+        "skuId": "skuId-demo",
+        "status": "PENDING",
+        "qty": "1",
+        "netMinor": 1
+      }
+    ],
+    "channel": "TIKTOK"
+  }
+}

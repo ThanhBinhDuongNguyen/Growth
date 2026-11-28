@@ -1,0 +1,74 @@
+using System.Security.Claims;
+using System.Text.Json;
+using Growth.Api.Security;
+using Growth.Infrastructure.Persistence;
+using Growth.Infrastructure.Reporting;
+using Microsoft.AspNetCore.Antiforgery;
+using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authorization;
+using Microsoft.AspNetCore.Mvc;
+using Microsoft.EntityFrameworkCore;
+
+var builder = WebApplication.CreateBuilder(args);
+builder.Services.AddHttpContextAccessor();
+builder.Services.AddScoped<CurrentActor>();
+builder.Services.AddDbContext<GrowthDbContext>(options => options.UseSqlite(builder.Configuration.GetConnectionString("GrowthDb") ?? "Data Source=growth.db"));
+builder.Services.AddScoped<GrowthReportingService>();
+builder.Services.AddAntiforgery(options => { options.HeaderName = "X-CSRF-TOKEN"; options.Cookie.Name = "growth.csrf"; options.Cookie.HttpOnly = false; options.Cookie.SameSite = SameSiteMode.Strict; });
+builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme).AddCookie(options =>
+{
+    options.Cookie.Name = "growth.session";
+    options.Cookie.HttpOnly = true;
+    options.Cookie.SameSite = SameSiteMode.Strict;
+    options.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
+    options.ExpireTimeSpan = TimeSpan.FromHours(4);
+    options.Events.OnRedirectToLogin = context => { context.Response.StatusCode = StatusCodes.Status401Unauthorized; return Task.CompletedTask; };
+    options.Events.OnRedirectToAccessDenied = context => { context.Response.StatusCode = StatusCodes.Status403Forbidden; return Task.CompletedTask; };
+});
+builder.Services.AddAuthorization(options =>
+{
+    options.FallbackPolicy = new AuthorizationPolicyBuilder().RequireAuthenticatedUser().Build();
+    options.AddPolicy("Integration", policy => policy.RequireRole("Integration"));
+});
+builder.Services.AddControllers().AddJsonOptions(options => options.JsonSerializerOptions.UnmappedMemberHandling = System.Text.Json.Serialization.JsonUnmappedMemberHandling.Disallow);
+builder.Services.AddEndpointsApiExplorer();
+builder.Services.AddSwaggerGen();
+builder.Services.AddProblemDetails();
+
+var app = builder.Build();
+if (app.Environment.IsDevelopment()) { app.UseSwagger(); app.UseSwaggerUI(); }
+app.UseAuthentication();
+app.Use(async (context, next) =>
+{
+    try
+    {
+        var demoLogin = context.Request.Path.Equals("/api/auth/demo-login", StringComparison.OrdinalIgnoreCase);
+        if (context.Request.Path.StartsWithSegments("/api") && context.Request.Method is not ("GET" or "HEAD" or "OPTIONS") && (context.User.Identity?.IsAuthenticated == true || demoLogin))
+            await context.RequestServices.GetRequiredService<IAntiforgery>().ValidateRequestAsync(context);
+        await next();
+    }
+    catch (Exception error)
+    {
+        var (status, code) = error switch
+        {
+            AntiforgeryValidationException => (400, "CSRF_VALIDATION_FAILED"),
+            UnauthorizedAccessException => (403, "SCOPE_DENIED"),
+            KeyNotFoundException => (404, "NOT_FOUND"),
+            ArgumentException => (400, "VALIDATION_ERROR"),
+            DbUpdateException => (409, "VERSION_CONFLICT"),
+            InvalidOperationException => (409, "VERSION_CONFLICT"),
+            _ => (500, "INTERNAL_ERROR"),
+        };
+        context.Response.StatusCode = status;
+        context.Response.ContentType = "application/problem+json";
+        var correlationId = context.TraceIdentifier;
+        await context.Response.WriteAsJsonAsync(new ProblemDetails { Status = status, Title = status >= 500 ? "Lỗi xử lý Growth." : error.Message, Detail = status >= 500 ? null : error.Message, Extensions = { ["code"] = code, ["correlationId"] = correlationId } });
+    }
+});
+app.UseAuthorization();
+app.MapControllers();
+await using (var scope = app.Services.CreateAsyncScope())
+    await DatabaseInitializer.InitializeAsync(scope.ServiceProvider.GetRequiredService<GrowthDbContext>(), app.Environment.IsDevelopment());
+app.Run();
+
+public partial class Program;

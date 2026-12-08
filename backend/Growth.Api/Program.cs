@@ -67,6 +67,9 @@ app.Use(async (context, next) =>
 });
 app.UseAuthorization();
 app.MapControllers();
+app.MapGet("/health", async (GrowthDbContext db, CancellationToken ct) =>
+    await db.Database.CanConnectAsync(ct) ? Results.Ok(new { status = "ok" }) : Results.StatusCode(503))
+    .AllowAnonymous();
 await using (var scope = app.Services.CreateAsyncScope())
     await DatabaseInitializer.InitializeAsync(scope.ServiceProvider.GetRequiredService<GrowthDbContext>(), app.Environment.IsDevelopment());
 app.Run();

@@ -1,5 +1,5 @@
 <Project Sdk="Microsoft.NET.Sdk.Web">
-  <PropertyGroup><TargetFramework>net8.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
-  <ItemGroup><PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="8.0.12"><PrivateAssets>all</PrivateAssets></PackageReference><PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" /></ItemGroup>
+  <PropertyGroup><TargetFramework>net10.0</TargetFramework><Nullable>enable</Nullable><ImplicitUsings>enable</ImplicitUsings></PropertyGroup>
+  <ItemGroup><PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.15"><PrivateAssets>all</PrivateAssets></PackageReference><PackageReference Include="Swashbuckle.AspNetCore" Version="6.6.2" /></ItemGroup>
   <ItemGroup><ProjectReference Include="..\Growth.Application\Growth.Application.csproj" /><ProjectReference Include="..\Growth.Infrastructure\Growth.Infrastructure.csproj" /><ProjectReference Include="..\Growth.Domain\Growth.Domain.csproj" /></ItemGroup>
 </Project>

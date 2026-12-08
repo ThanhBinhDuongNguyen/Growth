@@ -5,6 +5,7 @@ const importCommitKeys = new Map()
 
 const dataMode = import.meta.env.VITE_GROWTH_DATA_MODE || 'api'
 const isDemoMode = dataMode === 'demo'
+export const demoLoginEnabled = import.meta.env.DEV || import.meta.env.VITE_GROWTH_DEMO_LOGIN === 'true'
 
 async function request(path, options = {}) {
   const method = (options.method || 'GET').toUpperCase()
@@ -33,17 +34,18 @@ async function ensureSession() {
   if (!sessionRequest) sessionRequest = (async () => {
     try { return await request('/api/auth/session') }
     catch (error) {
-      if (error.status !== 401 || !import.meta.env.DEV) throw error
-      if (!csrfToken) {
-        const csrf = await fetch('/api/auth/csrf', { credentials: 'same-origin' })
-        if (!csrf.ok) throw new Error('Không lấy được CSRF token.', { cause: error })
-        csrfToken = (await csrf.json()).requestToken
-      }
-      await request('/api/auth/demo-login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ account: 'analyst' }) })
+      if (error.status !== 401 || !demoLoginEnabled) throw error
+      await loginDemoAccount('analyst')
       return request('/api/auth/session')
     }
   })().catch(error => { sessionRequest = undefined; throw error })
   return sessionRequest
+}
+
+async function loginDemoAccount(account) {
+  const result = await request('/api/auth/demo-login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ account }) })
+  csrfToken = undefined
+  return result
 }
 
 async function loadApiWorkspace(scope) {
@@ -101,13 +103,8 @@ export const growthService = {
     return request(`/api/growth/imports/${encodeURIComponent(batchId)}/commit`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': idem }, body: JSON.stringify({ expectedChecksum: checksum }) })
   },
   async switchDemoAccount(account) {
-    if (!import.meta.env.DEV) throw new Error('Chuyển tài khoản demo chỉ khả dụng trong môi trường phát triển.')
-    if (!csrfToken) {
-      const csrf = await fetch('/api/auth/csrf', { credentials: 'same-origin' })
-      if (!csrf.ok) throw new Error('Không lấy được CSRF token.')
-      csrfToken = (await csrf.json()).requestToken
-    }
-    const result = await request('/api/auth/demo-login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ account }) })
+    if (!demoLoginEnabled) throw new Error('Chuyển tài khoản demo chỉ khả dụng trong môi trường phát triển.')
+    const result = await loginDemoAccount(account)
     sessionRequest = Promise.resolve(result)
     return result
   },

@@ -24,7 +24,7 @@ public sealed class AuthController(IWebHostEnvironment environment, IAntiforgery
     [AllowAnonymous, HttpGet("csrf")]
     public IActionResult Csrf() { var token = antiforgery.GetAndStoreTokens(HttpContext); return Ok(new { requestToken = token.RequestToken }); }
 
-    [AllowAnonymous, HttpPost("demo-login")]
+    [AllowAnonymous, HttpPost("demo-login"), Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("sign-in")]
     public async Task<IActionResult> DemoLogin([FromBody] DemoLoginRequest request)
     {
         if (!environment.IsDevelopment()) return NotFound();

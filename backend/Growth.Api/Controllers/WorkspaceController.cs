@@ -74,7 +74,8 @@ public sealed class WorkspaceController(CurrentActor actor, GrowthDbContext db, 
         {
             var text = value ?? "";
             var candidate = text.TrimStart();
-            if (candidate.Length > 0 && "=+-@".Contains(candidate[0])) text = "'" + text;
+            if (text.StartsWith('\t') || text.StartsWith('\r') || text.StartsWith('\n') ||
+                (candidate.Length > 0 && "=+-@".Contains(candidate[0]))) text = "'" + text;
             return "\"" + text.Replace("\"", "\"\"") + "\"";
         }
         switch (dataset.ToLowerInvariant())

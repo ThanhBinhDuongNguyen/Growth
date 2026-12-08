@@ -18,7 +18,11 @@ export function parseCsv(text) {
 }
 
 export function exportCsv(filename, rows) {
-  const quote=value=>{let text=String(value??'');if(/^[\s]*[=+@-]/.test(text))text=`'${text}`;return `"${text.replaceAll('"','""')}"`}
+  const quote = value => {
+    let text = String(value ?? '');
+    if (typeof value === 'string' && /^(?:[\t\r\n]|\s*[=+@-])/.test(text)) text = `'${text}`;
+    return `"${text.replaceAll('"', '""')}"`;
+  }
   const csv='\uFEFF'+rows.map(row=>row.map(quote).join(',')).join('\r\n')
   const url=URL.createObjectURL(new Blob([csv],{type:'text/csv;charset=utf-8'}))
   const link=document.createElement('a');link.href=url;link.download=filename;link.click();URL.revokeObjectURL(url)

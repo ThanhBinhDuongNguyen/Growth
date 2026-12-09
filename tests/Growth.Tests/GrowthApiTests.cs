@@ -50,7 +50,7 @@ public sealed class GrowthApiTests
         var checksum = preview.RootElement.GetProperty("checksum").GetString()!;
         Assert.Equal(1, preview.RootElement.GetProperty("accepted").GetInt32());
 
-        var beforeResponse = await client.GetAsync("/api/growth/report");
+        var beforeResponse = await client.GetAsync("/api/growth/report?from=2026-11-01&to=2026-11-16");
         Assert.True(beforeResponse.StatusCode == HttpStatusCode.OK, await beforeResponse.Content.ReadAsStringAsync());
         using var before = JsonDocument.Parse(await beforeResponse.Content.ReadAsStringAsync());
         Assert.Equal(1_401_000, before.RootElement.GetProperty("kpis")[0].GetProperty("amountMinor").GetInt64());
@@ -74,7 +74,7 @@ public sealed class GrowthApiTests
         conflict.Headers.Add("X-CSRF-TOKEN", await CsrfAsync(client));
         Assert.Equal(HttpStatusCode.Conflict, (await client.SendAsync(conflict)).StatusCode);
 
-        using var after = JsonDocument.Parse(await (await client.GetAsync("/api/growth/report")).Content.ReadAsStringAsync());
+        using var after = JsonDocument.Parse(await (await client.GetAsync("/api/growth/report?from=2026-11-01&to=2026-11-16")).Content.ReadAsStringAsync());
         Assert.Equal(1_426_000, after.RootElement.GetProperty("kpis")[0].GetProperty("amountMinor").GetInt64());
 
         var stalePreview = await PreviewSpendAsync(client, "ROW-1", 30_000, 1);
@@ -88,7 +88,7 @@ public sealed class GrowthApiTests
         correctionRequest.Headers.Add("Idempotency-Key", "growth-import-correction-2");
         correctionRequest.Headers.Add("X-CSRF-TOKEN", await CsrfAsync(client));
         Assert.Equal(HttpStatusCode.OK, (await client.SendAsync(correctionRequest)).StatusCode);
-        using var corrected = JsonDocument.Parse(await (await client.GetAsync("/api/growth/report")).Content.ReadAsStringAsync());
+        using var corrected = JsonDocument.Parse(await (await client.GetAsync("/api/growth/report?from=2026-11-01&to=2026-11-16")).Content.ReadAsStringAsync());
         Assert.Equal(1_431_000, corrected.RootElement.GetProperty("kpis")[0].GetProperty("amountMinor").GetInt64());
     }
 

@@ -72,6 +72,8 @@ app.MapGet("/health", async (GrowthDbContext db, CancellationToken ct) =>
     .AllowAnonymous();
 await using (var scope = app.Services.CreateAsyncScope())
     await DatabaseInitializer.InitializeAsync(scope.ServiceProvider.GetRequiredService<GrowthDbContext>(), app.Environment.IsDevelopment());
+if (app.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("DemoData:Enabled"))
+    await using (var demoScope = app.Services.CreateAsyncScope()) await UiDemoSeed.InitializeAsync(demoScope.ServiceProvider.GetRequiredService<GrowthDbContext>());
 app.Run();
 
 public partial class Program;

@@ -50,7 +50,12 @@ async function loginDemoAccount(account) {
 
 async function loadApiWorkspace(scope) {
   await ensureSession()
-  const params = new URLSearchParams({ shopId: scope.shop, channel: scope.channel, from: '2026-11-01', to: '2026-11-16' })
+  const end = new Date()
+  const start = new Date(end)
+  start.setUTCDate(start.getUTCDate() - 29)
+  const from = scope.period === '2026-11' ? '2026-11-01' : start.toISOString().slice(0, 10)
+  const to = scope.period === '2026-11' ? '2026-11-16' : end.toISOString().slice(0, 10)
+  const params = new URLSearchParams({ shopId: scope.shop, channel: scope.channel, from, to })
   const [base, report, attribution, imports, exceptions, sources, campaigns] = await Promise.all([
     request('/api/growth/meta'),
     request(`/api/growth/report?${params}`),
@@ -60,7 +65,7 @@ async function loadApiWorkspace(scope) {
     request('/api/growth/sources'),
     request('/api/growth/campaign-mappings'),
   ])
-  const meta = { ...base.meta, period: { ...base.meta.period, start: '2026-11-01', end: '2026-11-16' } }
+  const meta = { ...base.meta, period: { ...base.meta.period, start: from, end: to } }
   const scopeData = { ...base.scope, period: scope.period, role: base.scope.role }
   const unknownCount = report.rows.filter(row => row.qualityStatus !== 'COMPLETE').length
   return {

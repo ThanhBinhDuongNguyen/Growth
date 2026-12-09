@@ -14,7 +14,7 @@ public sealed class WorkspaceController(CurrentActor actor, GrowthDbContext db, 
     [HttpGet("meta")]
     public IActionResult Meta() => Ok(new
     {
-        meta = new { product = "NexusOMS", module = "Marketing & Growth", schemaVersion = 2, environment = "API", dataNotice = "Số liệu lấy từ database Growth trong phạm vi người dùng được cấp.", period = new { start = "2026-11-01", end = "2026-11-16", timezone = "Asia/Ho_Chi_Minh", snapshotAt = DateTimeOffset.UtcNow }, definitionVersion = "growth-metrics-v2", roles = actor.Roles, scope = new { legalEntityId = actor.LegalEntities.FirstOrDefault(), shopId = actor.Shops.FirstOrDefault(), channel = actor.Channels.FirstOrDefault(), currency = "VND" } },
+        meta = new { product = "NexusOMS", module = "Marketing & Growth", schemaVersion = 2, environment = "API", dataNotice = "Số liệu lấy từ database Growth trong phạm vi người dùng được cấp.", period = new { start = DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-29).ToString("yyyy-MM-dd"), end = DateOnly.FromDateTime(DateTime.UtcNow).ToString("yyyy-MM-dd"), timezone = "Asia/Ho_Chi_Minh", snapshotAt = DateTimeOffset.UtcNow }, definitionVersion = "growth-metrics-v2", roles = actor.Roles, scope = new { legalEntityId = actor.LegalEntities.FirstOrDefault(), shopId = actor.Shops.FirstOrDefault(), channel = actor.Channels.FirstOrDefault(), currency = "VND" } },
         navigation = new[] { new { id = "report", label = "Báo cáo hiệu quả", icon = "ChartNoAxesCombined", group = "GROWTH" }, new { id = "attribution", label = "Đối chiếu attribution", icon = "GitCompareArrows", group = "GROWTH" }, new { id = "offers", label = "Offer / Booking / Live", icon = "BadgePercent", group = "GROWTH" }, new { id = "proposals", label = "Đề xuất tối ưu", icon = "ClipboardCheck", group = "GROWTH" }, new { id = "imports", label = "Nhập liệu & batch", icon = "Upload", group = "DATA" }, new { id = "exceptions", label = "Hồ sơ ngoại lệ", icon = "TriangleAlert", group = "DATA" }, new { id = "sources", label = "Cấu hình nguồn", icon = "Cable", group = "ADMIN" }, new { id = "exports", label = "Báo cáo & xuất", icon = "FileDown", group = "ADMIN" } },
         dimensions = new { shops = actor.Shops.Select(id => new { id, label = id, legalEntityId = actor.LegalEntities.FirstOrDefault() }).ToArray(), channels = actor.Channels.Select(id => new { id, label = id }).ToArray(), periods = new[] { new { id = "2026-11", label = "Tháng 11, 2026" } } },
         scope = new { legalEntityId = actor.LegalEntities.FirstOrDefault(), shop = actor.Shops.FirstOrDefault(), channel = actor.Channels.FirstOrDefault(), period = "2026-11", role = actor.Roles.FirstOrDefault(), currency = "VND" }
@@ -27,7 +27,7 @@ public sealed class WorkspaceController(CurrentActor actor, GrowthDbContext db, 
         var selectedChannel = channel ?? actor.Channels.FirstOrDefault() ?? "";
         var legalEntity = actor.LegalEntities.FirstOrDefault() ?? "";
         actor.RequireScope(legalEntity, shop, selectedChannel);
-        return Ok(await reports.PerformanceAsync(legalEntity, shop, selectedChannel, from ?? new DateOnly(2026, 11, 1), to ?? new DateOnly(2026, 11, 16), currency, ct));
+        return Ok(await reports.PerformanceAsync(legalEntity, shop, selectedChannel, from ?? DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-29), to ?? DateOnly.FromDateTime(DateTime.UtcNow), currency, ct));
     }
 
     [HttpGet("attribution")]
@@ -35,7 +35,7 @@ public sealed class WorkspaceController(CurrentActor actor, GrowthDbContext db, 
     {
         var shop = shopId ?? actor.Shops.FirstOrDefault() ?? ""; var selectedChannel = channel ?? actor.Channels.FirstOrDefault() ?? ""; var legalEntity = actor.LegalEntities.FirstOrDefault() ?? "";
         actor.RequireScope(legalEntity, shop, selectedChannel);
-        return Ok(await reports.AttributionAsync(legalEntity, shop, selectedChannel, from ?? new DateOnly(2026, 11, 1), to ?? new DateOnly(2026, 11, 16), ct));
+        return Ok(await reports.AttributionAsync(legalEntity, shop, selectedChannel, from ?? DateOnly.FromDateTime(DateTime.UtcNow).AddDays(-29), to ?? DateOnly.FromDateTime(DateTime.UtcNow), ct));
     }
 
     [HttpGet("imports")]

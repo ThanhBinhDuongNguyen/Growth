@@ -22,8 +22,10 @@ API hiện cấp scope local SHOP-DEMO/TIKTOK; bộ demo mới dùng scope này.
 Đã bỏ kỳ API frontend cố định; backend report/attribution mặc định 30 ngày gần nhất.
 Seed chỉ chạy một lần, nên khi kiểm tra lại sau nhiều ngày, các dòng cũ có thể rơi ra ngoài kỳ 30 ngày.
 
-Offer/Booking/Live và Đề xuất tối ưu chưa có lưu trữ backend trong API mode. Nếu chỉ xem giao diện fixture của hai mục này, đặt `VITE_GROWTH_DATA_MODE=demo` và chạy npm run dev trong frontend; chọn kỳ 01-16/11/2026.
-Đây là fixture giao diện, không phải dữ liệu đã được API lưu. Contribution cuối cùng vẫn chưa chốt khi thiếu COGS/settlement/refund.
+Offer/Booking/Live scenarios và Đề xuất tối ưu hiện lưu qua Growth API trong scope đang đăng nhập. Kịch bản lưu dạng DRAFT; thiếu cấu phần tiền thì contribution trả `null`. Đề xuất yêu cầu mã bằng chứng, bắt đầu ở PROPOSED, và chỉ Finance Reviewer/Budget Owner/Admin khác người tạo được duyệt hoặc từ chối. Lý do từ chối là bắt buộc.
+Ngưỡng mẫu và chi tiêu tối thiểu chưa cấu hình nên mọi đề xuất vẫn có coverage `INSUFFICIENT`. Duyệt chỉ ghi nhận quyết định nội bộ, không gửi hoặc đổi ngân sách trên nền tảng quảng cáo. COGS/settlement/refund chưa tự nhập từ hệ thống khác, nên contribution có thể vẫn chưa đủ dữ liệu.
+
+Để xem fixture UI cũ, đặt `VITE_GROWTH_DATA_MODE=demo` và chạy npm run dev trong frontend; chọn kỳ 01-16/11/2026. Các thao tác ở chế độ này chỉ lưu local, không phải backend API.
 
 ## Cách seed hoạt động
 

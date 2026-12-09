@@ -20,6 +20,8 @@ public sealed class GrowthDbContext(DbContextOptions<GrowthDbContext> options) :
     public DbSet<RefundOutcome> RefundOutcomes => Set<RefundOutcome>();
     public DbSet<SettlementAllocation> SettlementAllocations => Set<SettlementAllocation>();
     public DbSet<SettlementSnapshot> SettlementSnapshots => Set<SettlementSnapshot>();
+    public DbSet<OfferScenario> OfferScenarios => Set<OfferScenario>();
+    public DbSet<OptimizationProposal> OptimizationProposals => Set<OptimizationProposal>();
 
     protected override void OnModelCreating(ModelBuilder model)
     {
@@ -42,5 +44,10 @@ public sealed class GrowthDbContext(DbContextOptions<GrowthDbContext> options) :
         model.Entity<RefundOutcome>().HasIndex(x => new { x.LegalEntityId, x.ShopId, x.Channel, x.SourceRefundId, x.Revision }).IsUnique();
         model.Entity<SettlementAllocation>().HasIndex(x => new { x.LegalEntityId, x.ShopId, x.Channel, x.SettlementId, x.SettlementVersion, x.OrderLineId }).IsUnique();
         model.Entity<SettlementSnapshot>().HasIndex(x => new { x.LegalEntityId, x.ShopId, x.Channel, x.SettlementId, x.SettlementVersion }).IsUnique();
+        model.Entity<OfferScenario>().HasIndex(x => new { x.LegalEntityId, x.ShopId, x.Channel, x.ScenarioId }).IsUnique();
+        model.Entity<OfferScenario>().HasIndex(x => new { x.LegalEntityId, x.ShopId, x.Channel, x.CreatedAt });
+        model.Entity<OptimizationProposal>().HasIndex(x => new { x.LegalEntityId, x.ShopId, x.Channel, x.ProposalId }).IsUnique();
+        model.Entity<OptimizationProposal>().HasIndex(x => new { x.LegalEntityId, x.ShopId, x.Channel, x.CreatedAt });
+        model.Entity<OptimizationProposal>().Property(x => x.Version).IsConcurrencyToken();
     }
 }

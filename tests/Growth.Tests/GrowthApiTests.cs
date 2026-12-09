@@ -3,9 +3,11 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 
 namespace Growth.Tests;
@@ -143,6 +145,68 @@ public sealed class GrowthApiTests
         Assert.Equal("APPROVED", json.RootElement.GetProperty("status").GetString());
     }
 
+    [Fact]
+    public async Task OfferScenariosPersistAndOnlyCalculateWhenEveryCostIsKnown()
+    {
+        using var factory = new GrowthApiFactory();
+        using var client = factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = true });
+        await LoginAsync(client, "analyst");
+
+        var complete = await PostJsonAsync(client, "/api/growth/offer-scenarios", new
+        {
+            name = "Live campaign test", revenueMinor = 1_000, adsMinor = 100, bookingMinor = 50,
+            voucherMinor = 20, commissionMinor = 10, cogsMinor = 300, shippingMinor = 40, feesMinor = 30, currency = "VND"
+        });
+        Assert.True(complete.StatusCode == HttpStatusCode.Created, await complete.Content.ReadAsStringAsync());
+        using var completeJson = JsonDocument.Parse(await complete.Content.ReadAsStringAsync());
+        Assert.Equal(450, completeJson.RootElement.GetProperty("contributionMinor").GetInt64());
+        var scenarioId = completeJson.RootElement.GetProperty("scenarioId").GetString();
+
+        var partial = await PostJsonAsync(client, "/api/growth/offer-scenarios", new { name = "Missing COGS", revenueMinor = 9_000, currency = "VND" });
+        Assert.Equal(HttpStatusCode.Created, partial.StatusCode);
+        using var partialJson = JsonDocument.Parse(await partial.Content.ReadAsStringAsync());
+        Assert.Equal(JsonValueKind.Null, partialJson.RootElement.GetProperty("contributionMinor").ValueKind);
+
+        var invalid = await PostJsonAsync(client, "/api/growth/offer-scenarios", new { name = "Negative", revenueMinor = 100, adsMinor = -1 });
+        Assert.Equal(HttpStatusCode.BadRequest, invalid.StatusCode);
+
+        var listResponse = await client.GetAsync("/api/growth/offer-scenarios");
+        Assert.True(listResponse.StatusCode == HttpStatusCode.OK, await listResponse.Content.ReadAsStringAsync());
+        using var list = JsonDocument.Parse(await listResponse.Content.ReadAsStringAsync());
+        Assert.Contains(list.RootElement.GetProperty("scenarios").EnumerateArray(), x => x.GetProperty("scenarioId").GetString() == scenarioId);
+    }
+
+    [Fact]
+    public async Task OptimizationProposalRequiresEvidenceAndIndependentVersionedReview()
+    {
+        using var factory = new GrowthApiFactory();
+        using var author = factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = true });
+        await LoginAsync(author, "admin");
+
+        var missingEvidence = await PostJsonAsync(author, "/api/growth/optimization-proposals", new { reason = "Tăng ngân sách" });
+        Assert.Equal(HttpStatusCode.BadRequest, missingEvidence.StatusCode);
+
+        var created = await PostJsonAsync(author, "/api/growth/optimization-proposals", new { reason = "Thử nghiệm tăng ngân sách", evidence = new[] { "REPORT-2026-11", "BATCH-01" } });
+        Assert.Equal(HttpStatusCode.Created, created.StatusCode);
+        using var createdJson = JsonDocument.Parse(await created.Content.ReadAsStringAsync());
+        var proposalId = createdJson.RootElement.GetProperty("proposalId").GetString()!;
+        Assert.Equal("INSUFFICIENT", createdJson.RootElement.GetProperty("sampleStatus").GetString());
+
+        var selfApproval = await PostJsonAsync(author, $"/api/growth/optimization-proposals/{proposalId}/transition", new { status = "APPROVED", expectedVersion = 1 });
+        Assert.Equal(HttpStatusCode.Forbidden, selfApproval.StatusCode);
+
+        using var reviewer = factory.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = true });
+        await LoginAsync(reviewer, "finance");
+        var approved = await PostJsonAsync(reviewer, $"/api/growth/optimization-proposals/{proposalId}/transition", new { status = "APPROVED", expectedVersion = 1 });
+        Assert.Equal(HttpStatusCode.OK, approved.StatusCode);
+        using var approvedJson = JsonDocument.Parse(await approved.Content.ReadAsStringAsync());
+        Assert.Equal("APPROVED", approvedJson.RootElement.GetProperty("status").GetString());
+        Assert.Equal(2, approvedJson.RootElement.GetProperty("version").GetInt32());
+
+        var stale = await PostJsonAsync(reviewer, $"/api/growth/optimization-proposals/{proposalId}/transition", new { status = "REJECTED", expectedVersion = 1, reason = "Too late" });
+        Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+    }
+
     private static async Task<HttpResponseMessage> TransitionAsync(HttpClient client, string status, int expectedVersion)
     {
         var request = new HttpRequestMessage(HttpMethod.Post, "/api/growth/exceptions/GRO-EX-DEMO-001/transition")
@@ -160,6 +224,13 @@ public sealed class GrowthApiTests
         request.Headers.Add("X-CSRF-TOKEN", token);
         var response = await client.SendAsync(request);
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+    }
+
+    private static async Task<HttpResponseMessage> PostJsonAsync(HttpClient client, string path, object body)
+    {
+        using var request = new HttpRequestMessage(HttpMethod.Post, path) { Content = JsonContent.Create(body) };
+        request.Headers.Add("X-CSRF-TOKEN", await CsrfAsync(client));
+        return await client.SendAsync(request);
     }
 
     private static async Task<string> CsrfAsync(HttpClient client)
@@ -197,6 +268,7 @@ internal sealed class GrowthApiFactory : WebApplicationFactory<Program>
         {
             ["ConnectionStrings:GrowthDb"] = $"Data Source={_databasePath};Pooling=False"
         }));
+        builder.ConfigureServices(services => services.AddDataProtection().UseEphemeralDataProtectionProvider());
     }
 
     protected override void Dispose(bool disposing)

@@ -56,7 +56,7 @@ async function loadApiWorkspace(scope) {
   const from = scope.period === '2026-11' ? '2026-11-01' : start.toISOString().slice(0, 10)
   const to = scope.period === '2026-11' ? '2026-11-16' : end.toISOString().slice(0, 10)
   const params = new URLSearchParams({ shopId: scope.shop, channel: scope.channel, from, to })
-  const [base, report, attribution, imports, exceptions, sources, campaigns] = await Promise.all([
+  const [base, report, attribution, imports, exceptions, sources, campaigns, offers, proposals] = await Promise.all([
     request('/api/growth/meta'),
     request(`/api/growth/report?${params}`),
     request(`/api/growth/attribution?${params}`),
@@ -64,14 +64,16 @@ async function loadApiWorkspace(scope) {
     request('/api/growth/exceptions'),
     request('/api/growth/sources'),
     request('/api/growth/campaign-mappings'),
+    request('/api/growth/offer-scenarios'),
+    request('/api/growth/optimization-proposals'),
   ])
   const meta = { ...base.meta, period: { ...base.meta.period, start: from, end: to } }
   const scopeData = { ...base.scope, period: scope.period, role: base.scope.role }
   const unknownCount = report.rows.filter(row => row.qualityStatus !== 'COMPLETE').length
   return {
     ...base, meta, scope: scopeData, report, attribution, imports, exceptions, sources, campaigns,
-    offers: { scenarios: [], costComponents: [], coverageStatus: 'NOT_ENABLED', shouldDeferred: true },
-    proposals: { items: [], rules: { ruleVersion: 'NOT_ENABLED' }, statusDefinitions: [], shouldDeferred: true },
+    offers,
+    proposals,
     exports: { timezone: 'UTC', snapshotAt: meta.period.snapshotAt, definitionVersion: meta.definitionVersion, unknownCount, scope: meta.scope, formats: ['CSV'] },
   }
 }
@@ -118,6 +120,15 @@ export const growthService = {
   },
   cutover(source, phase, payload) {
     return request(`/api/growth/sources/${encodeURIComponent(source)}/cutover/${phase}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+  },
+  createOfferScenario(payload) {
+    return request('/api/growth/offer-scenarios', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+  },
+  createProposal(payload) {
+    return request('/api/growth/optimization-proposals', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+  },
+  transitionProposal(proposalId, payload) {
+    return request(`/api/growth/optimization-proposals/${encodeURIComponent(proposalId)}/transition`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
   },
   async exportReport(dataset) {
     await ensureSession()

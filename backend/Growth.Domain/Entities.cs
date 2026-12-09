@@ -249,3 +249,48 @@ public sealed class IdempotencyRecord
     public string ResultJson { get; set; } = "{}";
     public DateTimeOffset CreatedAt { get; set; }
 }
+
+public sealed class OfferScenario
+{
+    public int Id { get; set; }
+    public string ScenarioId { get; set; } = "";
+    public string LegalEntityId { get; set; } = "";
+    public string ShopId { get; set; } = "";
+    public string Channel { get; set; } = "";
+    public string Name { get; set; } = "";
+    public long? RevenueMinor { get; set; }
+    public long? AdsMinor { get; set; }
+    public long? BookingMinor { get; set; }
+    public long? VoucherMinor { get; set; }
+    public long? CommissionMinor { get; set; }
+    public long? CogsMinor { get; set; }
+    public long? ShippingMinor { get; set; }
+    public long? FeesMinor { get; set; }
+    public long? ContributionMinor { get; set; }
+    public string Currency { get; set; } = "VND";
+    public string Status { get; set; } = "DRAFT";
+    public string CreatedBy { get; set; } = "";
+    public DateTimeOffset CreatedAt { get; set; }
+}
+
+public sealed class OptimizationProposal
+{
+    public int Id { get; set; }
+    public string ProposalId { get; set; } = "";
+    public string LegalEntityId { get; set; } = "";
+    public string ShopId { get; set; } = "";
+    public string Channel { get; set; } = "";
+    public string Reason { get; set; } = "";
+    public string EvidenceJson { get; set; } = "[]";
+    public string RuleVersion { get; set; } = "growth-proposal-v1";
+    public string Status { get; set; } = "PROPOSED";
+    public string SampleStatus { get; set; } = "INSUFFICIENT";
+    public string CreatedByUserId { get; set; } = "";
+    public string CreatedBy { get; set; } = "";
+    public DateTimeOffset CreatedAt { get; set; }
+    public string? ReviewedByUserId { get; set; }
+    public string? ReviewedBy { get; set; }
+    public DateTimeOffset? ReviewedAt { get; set; }
+    public string? RejectionReason { get; set; }
+    public int Version { get; set; } = 1;
+}

@@ -1,0 +1,210 @@
+openapi: 3.1.0
+info:
+  title: Growth Planning API
+  version: 1.0.0
+  description: >-
+    Scope-local storage for offer/booking/live contribution scenarios and
+    maker-checker optimization proposals. Approval records a workflow decision;
+    it never sends commands to an advertising platform.
+servers:
+  - url: http://localhost:5115
+security:
+  - sessionCookie: []
+paths:
+  /api/growth/offer-scenarios:
+    get:
+      summary: List scenarios in the authenticated legal-entity, shop and channel scope
+      responses:
+        '200':
+          description: Scenarios, newest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [scenarios, costComponents, coverageStatus]
+                properties:
+                  scenarios:
+                    type: array
+                    items: { $ref: '#/components/schemas/OfferScenario' }
+                  costComponents:
+                    type: array
+                    items: { $ref: '#/components/schemas/CostComponent' }
+                  coverageStatus: { type: string, enum: [COMPLETE, INCOMPLETE] }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      summary: Save a draft contribution scenario
+      description: All money values are integer VND minor units. Missing inputs remain unknown; contribution is null until all inputs exist. Negative values are rejected.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateOfferScenario' }
+      responses:
+        '201':
+          description: Scenario saved as DRAFT
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OfferScenario' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+  /api/growth/optimization-proposals:
+    get:
+      summary: List optimization proposals in the authenticated scope
+      responses:
+        '200':
+          description: Proposal queue, newest first
+          content:
+            application/json:
+              schema:
+                type: object
+                required: [items, rules, statusDefinitions]
+                properties:
+                  items:
+                    type: array
+                    items: { $ref: '#/components/schemas/OptimizationProposal' }
+                  rules:
+                    type: object
+                    required: [ruleVersion, minimumSpendMinor, minimumSampleSize]
+                    properties:
+                      ruleVersion: { type: string }
+                      minimumSpendMinor: { type: integer, minimum: 0 }
+                      minimumSampleSize: { type: integer, minimum: 0 }
+                  statusDefinitions:
+                    type: array
+                    items: { type: string }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+    post:
+      summary: Create a proposal for independent review
+      description: Growth Analyst or Admin may submit. At least one evidence reference is required; sampleStatus remains INSUFFICIENT until policy thresholds are configured. Creation does not execute a platform change.
+      parameters:
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/CreateProposal' }
+      responses:
+        '201':
+          description: Proposal created in PROPOSED state
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OptimizationProposal' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+  /api/growth/optimization-proposals/{proposalId}/transition:
+    post:
+      summary: Approve or reject a proposed optimization
+      description: Finance Reviewer, Budget Owner or Admin must be a different user from the creator. Stale versions conflict. Rejection requires a reason. Approval is a recorded decision only and never executes the proposal.
+      parameters:
+        - name: proposalId
+          in: path
+          required: true
+          schema: { type: string }
+        - $ref: '#/components/parameters/CsrfToken'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema: { $ref: '#/components/schemas/ProposalTransition' }
+      responses:
+        '200':
+          description: Decision saved and audited
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/OptimizationProposal' }
+        '400': { $ref: '#/components/responses/ValidationError' }
+        '401': { $ref: '#/components/responses/Unauthorized' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { description: Proposal not found in the caller's scope }
+        '409': { description: Stale version or invalid state transition }
+components:
+  securitySchemes:
+    sessionCookie:
+      type: apiKey
+      in: cookie
+      name: growth.session
+  parameters:
+    CsrfToken:
+      name: X-CSRF-TOKEN
+      in: header
+      required: true
+      schema: { type: string }
+  responses:
+    Unauthorized:
+      description: Login required
+    Forbidden:
+      description: Role or maker-checker policy denied the operation
+    ValidationError:
+      description: Invalid request fields or amounts
+  schemas:
+    CreateOfferScenario:
+      type: object
+      additionalProperties: false
+      required: [name]
+      properties:
+        name: { type: string, minLength: 1, maxLength: 160 }
+        revenueMinor: { type: [integer, 'null'], minimum: 0 }
+        adsMinor: { type: [integer, 'null'], minimum: 0 }
+        bookingMinor: { type: [integer, 'null'], minimum: 0 }
+        voucherMinor: { type: [integer, 'null'], minimum: 0 }
+        commissionMinor: { type: [integer, 'null'], minimum: 0 }
+        cogsMinor: { type: [integer, 'null'], minimum: 0 }
+        shippingMinor: { type: [integer, 'null'], minimum: 0 }
+        feesMinor: { type: [integer, 'null'], minimum: 0 }
+        currency: { type: string, const: VND }
+    OfferScenario:
+      allOf:
+        - $ref: '#/components/schemas/CreateOfferScenario'
+        - type: object
+          required: [scenarioId, contributionMinor, status, createdBy, createdAt]
+          properties:
+            scenarioId: { type: string }
+            contributionMinor: { type: [integer, 'null'] }
+            status: { type: string, const: DRAFT }
+            createdBy: { type: string }
+            createdAt: { type: string, format: date-time }
+    CostComponent:
+      type: object
+      required: [id, label]
+      properties:
+        id: { type: string }
+        label: { type: string }
+    CreateProposal:
+      type: object
+      additionalProperties: false
+      required: [reason, evidence]
+      properties:
+        reason: { type: string, minLength: 1, maxLength: 2000 }
+        evidence:
+          type: array
+          minItems: 1
+          maxItems: 20
+          items: { type: string, minLength: 1, maxLength: 256 }
+    OptimizationProposal:
+      type: object
+      required: [proposalId, scope, reason, evidence, ruleVersion, status, sampleStatus, createdBy, createdAt, version]
+      properties:
+        proposalId: { type: string }
+        scope: { type: string }
+        reason: { type: string }
+        evidence: { type: array, items: { type: string } }
+        ruleVersion: { type: string }
+        status: { type: string, enum: [PROPOSED, APPROVED, REJECTED] }
+        sampleStatus: { type: string, const: INSUFFICIENT }
+        createdBy: { type: string }
+        createdAt: { type: string, format: date-time }
+        reviewedBy: { type: [string, 'null'] }
+        reviewedAt: { type: [string, 'null'], format: date-time }
+        rejectionReason: { type: [string, 'null'] }
+        version: { type: integer, minimum: 1 }
+    ProposalTransition:
+      type: object
+      additionalProperties: false
+      required: [status, expectedVersion]
+      properties:
+        status: { type: string, enum: [APPROVED, REJECTED] }
+        expectedVersion: { type: integer, minimum: 1 }
+        reason: { type: [string, 'null'], maxLength: 1000 }

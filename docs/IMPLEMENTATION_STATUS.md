@@ -41,7 +41,7 @@ Ghi thay đổi API dùng CSRF header `X-CSRF-TOKEN`; authentication prototype h
 - Kết nối producer OMS/Finance/Ads thật, quản lý credentials qua secret store; chạy contract test với producer thực.
 - Chưa có quy tắc FX đã được duyệt. Do đó không được gộp các tiền tệ khác nhau thành một tổng.
 - Attribution chưa tự suy ra mapping/evidence; mapping thủ công và chưa thay thế kết luận tài chính.
-- Offers/proposals, campaign budget execution và lệnh gửi ra nền tảng quảng cáo không thuộc phần triển khai này.
+- Offer/Booking/Live scenarios và proposal/review được lưu trong backend theo scope; campaign budget execution và lệnh gửi ra nền tảng quảng cáo không thuộc phần triển khai này. Policy ngưỡng mẫu/chi tiêu còn chưa cấu hình nên proposal hiện không đủ điều kiện scale.
 - Report hiện lọc một số thời điểm SQLite trong bộ nhớ sau query để giữ semantics `DateTimeOffset`; cần chuẩn hóa/store date key và index trước khi dùng dataset lớn.
 - Chưa kiểm thử cạnh tranh thật giữa DbContext, restart persistence, mobile/browser interaction, concurrency import, H12/H13, hay toàn bộ cutover rollback.
 - Dùng SQLite cục bộ cho prototype; cần chốt vận hành/backup/migration khi triển khai môi trường dùng chung.

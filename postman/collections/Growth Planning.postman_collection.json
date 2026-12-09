@@ -1,0 +1,69 @@
+{
+  "info": {
+    "name": "Growth Planning API",
+    "description": "Runs saved offer scenario persistence and optimization proposal maker-checker checks against the Development-only demo login.",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    { "key": "baseUrl", "value": "http://localhost:5115" },
+    { "key": "csrfToken", "value": "" },
+    { "key": "proposalId", "value": "" }
+  ],
+  "item": [
+    {
+      "name": "Get CSRF token",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/auth/csrf" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('CSRF token endpoint succeeds', () => pm.response.to.have.status(200));", "pm.collectionVariables.set('csrfToken', pm.response.json().requestToken);"] } }]
+    },
+    {
+      "name": "Login as Growth Analyst",
+      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }], "body": { "mode": "raw", "raw": "{\"account\":\"analyst\"}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/auth/demo-login" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Analyst demo session starts', () => pm.response.to.have.status(200));"] } }]
+    },
+    {
+      "name": "Create persisted offer scenario",
+      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }], "body": { "mode": "raw", "raw": "{\n  \"name\": \"Postman live scenario\",\n  \"revenueMinor\": 1000,\n  \"adsMinor\": 100,\n  \"bookingMinor\": 50,\n  \"voucherMinor\": 20,\n  \"commissionMinor\": 10,\n  \"cogsMinor\": 300,\n  \"shippingMinor\": 40,\n  \"feesMinor\": 30,\n  \"currency\": \"VND\"\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/growth/offer-scenarios" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Scenario is persisted as a draft with server contribution', () => { pm.response.to.have.status(201); const item = pm.response.json(); pm.expect(item.status).to.eql('DRAFT'); pm.expect(item.contributionMinor).to.eql(450); });"] } }]
+    },
+    {
+      "name": "List persisted scenarios",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/growth/offer-scenarios" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Scenario is returned in the authenticated scope', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().scenarios.some(x => x.name === 'Postman live scenario')).to.be.true; });"] } }]
+    },
+    {
+      "name": "Get CSRF token for admin login",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/auth/csrf" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('CSRF token endpoint succeeds', () => pm.response.to.have.status(200));", "pm.collectionVariables.set('csrfToken', pm.response.json().requestToken);"] } }]
+    },
+    {
+      "name": "Login as proposal author Admin",
+      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }], "body": { "mode": "raw", "raw": "{\"account\":\"admin\"}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/auth/demo-login" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Admin demo session starts', () => pm.response.to.have.status(200));"] } }]
+    },
+    {
+      "name": "Create optimization proposal",
+      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }], "body": { "mode": "raw", "raw": "{\n  \"reason\": \"Review budget increase after stable performance\",\n  \"evidence\": [\"REPORT-POSTMAN-01\", \"BATCH-POSTMAN-01\"]\n}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/growth/optimization-proposals" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Proposal is created with evidence and blocked coverage status', () => { pm.response.to.have.status(201); const item = pm.response.json(); pm.expect(item.status).to.eql('PROPOSED'); pm.expect(item.sampleStatus).to.eql('INSUFFICIENT'); pm.expect(item.evidence.length).to.eql(2); pm.collectionVariables.set('proposalId', item.proposalId); });"] } }]
+    },
+    {
+      "name": "Reject self approval",
+      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }], "body": { "mode": "raw", "raw": "{\"status\":\"APPROVED\",\"expectedVersion\":1}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/growth/optimization-proposals/{{proposalId}}/transition" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Creator cannot approve own proposal', () => pm.response.to.have.status(403));"] } }]
+    },
+    {
+      "name": "Get CSRF token for reviewer login",
+      "request": { "method": "GET", "url": "{{baseUrl}}/api/auth/csrf" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('CSRF token endpoint succeeds', () => pm.response.to.have.status(200));", "pm.collectionVariables.set('csrfToken', pm.response.json().requestToken);"] } }]
+    },
+    {
+      "name": "Login as Finance Reviewer",
+      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }], "body": { "mode": "raw", "raw": "{\"account\":\"finance\"}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/auth/demo-login" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Reviewer demo session starts', () => pm.response.to.have.status(200));"] } }]
+    },
+    {
+      "name": "Approve proposal as independent reviewer",
+      "request": { "method": "POST", "header": [{ "key": "Content-Type", "value": "application/json" }, { "key": "X-CSRF-TOKEN", "value": "{{csrfToken}}" }], "body": { "mode": "raw", "raw": "{\"status\":\"APPROVED\",\"expectedVersion\":1}", "options": { "raw": { "language": "json" } } }, "url": "{{baseUrl}}/api/growth/optimization-proposals/{{proposalId}}/transition" },
+      "event": [{ "listen": "test", "script": { "type": "text/javascript", "exec": ["pm.test('Independent reviewer approval is persisted but not executed', () => { pm.response.to.have.status(200); pm.expect(pm.response.json().status).to.eql('APPROVED'); pm.expect(pm.response.json().version).to.eql(2); });"] } }]
+    }
+  ]
+}

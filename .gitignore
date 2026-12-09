@@ -18,3 +18,8 @@
 .idea/
 .DS_Store
 Thumbs.db
+
+# Local demo database (the historical growth.db remains tracked)
+**/growth.local.db
+**/growth.local.db-wal
+**/growth.local.db-shm

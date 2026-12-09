@@ -1,3 +1,7 @@
+## Chay local voi du lieu demo
+
+Xem [LOCAL-DEMO.md](LOCAL-DEMO.md). Chay `START-LOCAL.cmd` de mo FE/BE voi dung cong va nap demo mot lan.
+
 # Growth
 
 Prototype Growth gồm frontend React/Vite và API .NET 10, dùng SQLite cục bộ. Backend API là chế độ mặc định; fixture chỉ bật rõ ràng bằng `VITE_GROWTH_DATA_MODE=demo`.

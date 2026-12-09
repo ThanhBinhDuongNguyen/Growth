@@ -2,7 +2,7 @@ import { createSlice } from '@reduxjs/toolkit'
 
 const dashboardSlice = createSlice({
   name: 'dashboard',
-  initialState: { activeReport: 'report', period: '2026-11', shop: 'SHOP-DEMO', channel: 'TIKTOK', role: 'Growth Analyst' },
+  initialState: { activeReport: 'report', period: import.meta.env.VITE_GROWTH_DATA_MODE === 'demo' ? '2026-11' : 'last30', shop: 'SHOP-DEMO', channel: 'TIKTOK', role: 'Growth Analyst' },
   reducers: {
     setActiveReport: (state, action) => { state.activeReport = action.payload },
     setPeriod: (state, action) => { state.period = action.payload },

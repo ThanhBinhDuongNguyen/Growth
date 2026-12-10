@@ -20,11 +20,6 @@ export default function GrowthWorkspace({ report, data, update, mode = 'demo' })
   return <div className="growth-content">{mode === 'demo' && !fixtureScope ? <><PageIntro title={data.navigation.find(item=>item.id===report)?.label||'Growth'} subtitle="Chưa có fixture cho phạm vi đang chọn." meta={data.meta}/><Panel title="Không có dữ liệu trong phạm vi này" description="Fixture hiện chỉ chứa Demo shop · TikTok · 01–16 Th11, 2026. Không tái sử dụng số liệu ngoài phạm vi đã nạp." ><div className="evidence-list"><Notice type="warning">Chọn lại Demo shop, TikTok và kỳ 01–16 Th11, 2026 để xem bản ghi mẫu. Đây là trạng thái NO_DATA, không phải số liệu bằng 0.</Notice></div></Panel></> : pages[report] || pages.report}</div>
 }
 
-function DeferredFeature({ title }) {
-  return <><PageIntro title={title} subtitle="Khu vực này nằm trong phạm vi Should, chưa bật trong API mode."/><Panel title="Chưa triển khai lưu trữ backend" description="Dữ liệu demo không được dùng làm kết quả API hoặc hiển thị như thao tác đã lưu."><div className="evidence-list"><Notice type="warning">Bản API hiện chỉ bật phạm vi Must. Phần này sẽ được nối khi mở rộng Should.</Notice></div></Panel></>
-}
-
-
 function TransactionSources({ rows }) {
   const [open, setOpen] = useState(false)
   const sources = [...new Set(rows.flatMap(row => row.evidence ?? []).filter(source => typeof source === 'string' && source.trim()))]

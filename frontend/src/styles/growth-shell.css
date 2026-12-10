@@ -25,6 +25,9 @@
 .growth-column :is(.button,.icon-button) { border-radius: var(--radius-md); }
 .growth-column thead { background: var(--brand-soft); color: var(--brand); text-transform: none; letter-spacing: 0; font-size: 12px; }
 .growth-column .status { border-radius: var(--radius-sm); font-size: 12px; letter-spacing: 0; }
+.growth-column .kpi-card { min-width: 0; overflow-wrap: anywhere; }
+.growth-column .kpi-card .status { white-space: normal; }
+.growth-column .status-partial-window-unavailable { background: var(--warning-soft); color: var(--warning); border-color: #f1dfc4; }
 .growth-mobile-toggle { display: none; }
 @media(max-width:1023px) {
   .growth-app .sidebar { display: none; }

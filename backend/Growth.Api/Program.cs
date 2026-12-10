@@ -6,6 +6,7 @@ using Growth.Infrastructure.Reporting;
 using Microsoft.AspNetCore.Antiforgery;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Authentication.Cookies;
+using Microsoft.AspNetCore.Authentication;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -23,6 +24,7 @@ builder.Services.AddDataProtection().SetApplicationName("Commerce.Growth")
     .PersistKeysToFileSystem(Directory.CreateDirectory(builder.Configuration["DataProtection:Path"] ?? Path.Combine(builder.Environment.ContentRootPath, ".data", "keys")));
 builder.Services.AddHttpContextAccessor();
 builder.Services.AddScoped<CurrentActor>();
+builder.Services.AddSingleton(new OperatorAccounts(builder.Configuration));
 builder.Services.AddDbContext<GrowthDbContext>(options => options.UseSqlite(builder.Configuration.GetConnectionString("GrowthDb") ?? "Data Source=growth.db"));
 builder.Services.AddScoped<GrowthReportingService>();
 var secureCookies = builder.Environment.IsDevelopment() ? CookieSecurePolicy.SameAsRequest : CookieSecurePolicy.Always;
@@ -37,6 +39,14 @@ builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationSc
     options.SlidingExpiration = false;
     options.Events.OnRedirectToLogin = context => { context.Response.StatusCode = StatusCodes.Status401Unauthorized; return Task.CompletedTask; };
     options.Events.OnRedirectToAccessDenied = context => { context.Response.StatusCode = StatusCodes.Status403Forbidden; return Task.CompletedTask; };
+    options.Events.OnValidatePrincipal = async context =>
+    {
+        var accounts = context.HttpContext.RequestServices.GetRequiredService<OperatorAccounts>();
+        if (accounts.IsCurrent(context.Principal) ||
+            (builder.Environment.IsDevelopment() && !accounts.HasOperatorSession(context.Principal))) return;
+        context.RejectPrincipal();
+        await context.HttpContext.SignOutAsync(CookieAuthenticationDefaults.AuthenticationScheme);
+    };
 });
 builder.Services.AddAuthorization(options =>
 {
@@ -74,8 +84,10 @@ app.Use(async (context, next) =>
 {
     try
     {
-        var demoLogin = context.Request.Path.Equals("/api/auth/demo-login", StringComparison.OrdinalIgnoreCase);
-        if (context.Request.Path.StartsWithSegments("/api") && context.Request.Method is not ("GET" or "HEAD" or "OPTIONS") && (context.User.Identity?.IsAuthenticated == true || demoLogin))
+        var path = context.Request.Path.Value?.TrimEnd('/');
+        var login = string.Equals(path, "/api/auth/demo-login", StringComparison.OrdinalIgnoreCase) ||
+            string.Equals(path, "/api/auth/login", StringComparison.OrdinalIgnoreCase);
+        if (context.Request.Path.StartsWithSegments("/api") && context.Request.Method is not ("GET" or "HEAD" or "OPTIONS") && (context.User.Identity?.IsAuthenticated == true || login))
             await context.RequestServices.GetRequiredService<IAntiforgery>().ValidateRequestAsync(context);
         await next();
     }
@@ -103,7 +115,20 @@ app.MapGet("/health", async (GrowthDbContext db, CancellationToken ct) =>
     await db.Database.CanConnectAsync(ct) ? Results.Ok(new { status = "ok" }) : Results.StatusCode(503))
     .AllowAnonymous();
 await using (var scope = app.Services.CreateAsyncScope())
-    await DatabaseInitializer.InitializeAsync(scope.ServiceProvider.GetRequiredService<GrowthDbContext>(), app.Environment.IsDevelopment());
+{
+    var db = scope.ServiceProvider.GetRequiredService<GrowthDbContext>();
+    await DatabaseInitializer.InitializeAsync(db, app.Environment.IsDevelopment());
+    foreach (var (legalEntity, shop, channel) in app.Services.GetRequiredService<OperatorAccounts>().Scopes)
+    {
+        if (!await db.SourceAuthorities.AnyAsync(item => item.LegalEntityId == legalEntity && item.ShopId == shop && item.Channel == channel))
+            db.SourceAuthorities.Add(new Growth.Domain.SourceAuthority
+            {
+                LegalEntityId = legalEntity, ShopId = shop, Channel = channel, Source = "LOCAL_CSV",
+                Authority = "LOCAL_IMPORT", Status = "ACTIVE", IsWriter = true
+            });
+    }
+    await db.SaveChangesAsync();
+}
 if (app.Environment.IsDevelopment() && builder.Configuration.GetValue<bool>("DemoData:Enabled"))
     await using (var demoScope = app.Services.CreateAsyncScope()) await UiDemoSeed.InitializeAsync(demoScope.ServiceProvider.GetRequiredService<GrowthDbContext>());
 app.Run();

@@ -2,6 +2,8 @@ using System.Net;
 using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
+using Growth.Domain;
+using Growth.Infrastructure.Persistence;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.DataProtection;
 using Microsoft.AspNetCore.Mvc.Testing;
@@ -205,6 +207,52 @@ public sealed class GrowthApiTests
 
         var stale = await PostJsonAsync(reviewer, $"/api/growth/optimization-proposals/{proposalId}/transition", new { status = "REJECTED", expectedVersion = 1, reason = "Too late" });
         Assert.Equal(HttpStatusCode.Conflict, stale.StatusCode);
+    }
+
+    [Fact]
+    public async Task ProposalSampleUsesCurrentScopedSpendAndDistinctCompletedOrders()
+    {
+        using var factory = new GrowthApiFactory();
+        using var configured = factory.WithWebHostBuilder(builder => builder.ConfigureAppConfiguration((_, configuration) =>
+            configuration.AddInMemoryCollection(new Dictionary<string, string?>
+            {
+                ["ProposalRules:MinimumSpendMinor"] = "500",
+                ["ProposalRules:MinimumSampleSize"] = "2",
+            })));
+        using var client = configured.CreateClient(new WebApplicationFactoryClientOptions { HandleCookies = true });
+        await LoginAsync(client, "analyst");
+        await using var scope = configured.Services.CreateAsyncScope();
+        var db = scope.ServiceProvider.GetRequiredService<GrowthDbContext>();
+        db.OrderOutcomes.RemoveRange(db.OrderOutcomes);
+        db.SpendObservations.RemoveRange(db.SpendObservations);
+        var current = DateTimeOffset.UtcNow;
+        var date = DateOnly.FromDateTime(current.UtcDateTime);
+        db.SpendObservations.Add(new SpendObservation
+        {
+            LegalEntityId = "LE-DEMO", ShopId = "SHOP-DEMO", Channel = "TIKTOK", Platform = "TIKTOK",
+            AccountId = "SAMPLE-ADS", CostType = "ADS", AmountMinor = 500, Currency = "VND",
+            PeriodStart = date, PeriodEnd = date, SourceRowId = "SAMPLE-ADS-1", RecordedAt = current, IsCurrent = true
+        });
+        OrderOutcome Order(string id, string line, string status = "COMPLETED") => new()
+        {
+            LegalEntityId = "LE-DEMO", ShopId = "SHOP-DEMO", Channel = "TIKTOK",
+            OrderId = id, LineId = line, OccurredAt = current, State = status, Currency = "VND",
+            SourceRef = "SAMPLE", NetMinor = 100, Revision = 1, IsCurrent = true
+        };
+        db.OrderOutcomes.AddRange(Order("SAMPLE-1", "L1"), Order("SAMPLE-1", "L2"), Order("SAMPLE-CANCELLED", "L1", "CANCELLED"));
+        await db.SaveChangesAsync();
+        var body = new { reason = "Verify configured proposal threshold", evidence = new[] { "SAMPLE-ADS-1" } };
+        using var insufficient = await PostJsonAsync(client, "/api/growth/optimization-proposals", body);
+        Assert.Equal(HttpStatusCode.Created, insufficient.StatusCode);
+        using var insufficientJson = JsonDocument.Parse(await insufficient.Content.ReadAsStringAsync());
+        Assert.Equal("INSUFFICIENT", insufficientJson.RootElement.GetProperty("sampleStatus").GetString());
+
+        db.OrderOutcomes.Add(Order("SAMPLE-2", "L1", "PAID"));
+        await db.SaveChangesAsync();
+        using var sufficient = await PostJsonAsync(client, "/api/growth/optimization-proposals", body);
+        Assert.Equal(HttpStatusCode.Created, sufficient.StatusCode);
+        using var sufficientJson = JsonDocument.Parse(await sufficient.Content.ReadAsStringAsync());
+        Assert.Equal("SUFFICIENT", sufficientJson.RootElement.GetProperty("sampleStatus").GetString());
     }
 
     private static async Task<HttpResponseMessage> TransitionAsync(HttpClient client, string status, int expectedVersion)

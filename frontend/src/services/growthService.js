@@ -35,7 +35,8 @@ async function ensureSession() {
     try { return await request('/api/auth/session') }
     catch (error) {
       if (error.status !== 401 || !demoLoginEnabled) throw error
-      await loginDemoAccount('analyst')
+      try { await loginDemoAccount('analyst') }
+      catch (loginError) { if (loginError.status === 404) throw error; throw loginError }
       return request('/api/auth/session')
     }
   })().catch(error => { sessionRequest = undefined; throw error })
@@ -49,13 +50,15 @@ async function loginDemoAccount(account) {
 }
 
 async function loadApiWorkspace(scope) {
-  await ensureSession()
+  const session = await ensureSession()
   const end = new Date()
   const start = new Date(end)
   start.setUTCDate(start.getUTCDate() - 29)
   const from = scope.period === '2026-11' ? '2026-11-01' : start.toISOString().slice(0, 10)
   const to = scope.period === '2026-11' ? '2026-11-16' : end.toISOString().slice(0, 10)
-  const params = new URLSearchParams({ shopId: scope.shop, channel: scope.channel, from, to })
+  const shopId = session.scope.shopIds?.[0] ?? session.scope.shopId
+  const channel = session.scope.channels?.[0] ?? session.scope.channel
+  const params = new URLSearchParams({ shopId, channel, from, to })
   const [base, report, attribution, imports, exceptions, sources, campaigns, offers, proposals] = await Promise.all([
     request('/api/growth/meta'),
     request(`/api/growth/report?${params}`),
@@ -114,6 +117,11 @@ export const growthService = {
     const result = await loginDemoAccount(account)
     sessionRequest = Promise.resolve(result)
     return result
+  },
+  async login(username, password) {
+    await request('/api/auth/login', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ username, password }) })
+    csrfToken = undefined
+    sessionRequest = undefined
   },
   transitionException(caseId, payload) {
     return request(`/api/growth/exceptions/${encodeURIComponent(caseId)}/transition`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })

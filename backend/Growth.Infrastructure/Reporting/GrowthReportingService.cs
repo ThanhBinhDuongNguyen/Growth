@@ -6,6 +6,32 @@ namespace Growth.Infrastructure.Reporting;
 
 public sealed class GrowthReportingService(GrowthDbContext db)
 {
+    public async Task<(decimal SpendMinor, int SampleSize)> ProposalSampleAsync(
+        string legalEntity, string shop, string channel, DateOnly from, DateOnly to, CancellationToken ct)
+    {
+        var spend = await db.SpendObservations.AsNoTracking().Where(row =>
+            row.LegalEntityId == legalEntity && row.ShopId == shop && row.Channel == channel &&
+            row.IsCurrent && row.Currency == "VND" && row.CostType == "ADS" &&
+            row.PeriodStart >= from && row.PeriodEnd <= to).ToListAsync(ct);
+        var orders = await db.OrderOutcomes.AsNoTracking().Where(row =>
+            row.LegalEntityId == legalEntity && row.ShopId == shop && row.Channel == channel &&
+            row.IsCurrent && row.Currency == "VND" &&
+            (row.State == "PAID" || row.State == "FULFILLED" || row.State == "COMPLETED")).ToListAsync(ct);
+        var sampleSize = orders.Where(row =>
+        {
+            var date = DateOnly.FromDateTime(row.OccurredAt.UtcDateTime);
+            return date >= from && date <= to;
+        }).Select(row => row.OrderId).Distinct(StringComparer.Ordinal).Count();
+        return (ExcludeParentSpend(spend).Sum(row => (decimal)row.AmountMinor), sampleSize);
+    }
+
+    private static IEnumerable<SpendObservation> ExcludeParentSpend(List<SpendObservation> rows) =>
+        rows.Where(parent => parent.Grain != "CAMPAIGN" || !rows.Any(child =>
+            child.Grain is "ADSET" or "AD" && child.Platform == parent.Platform &&
+            child.AccountId == parent.AccountId && child.CampaignId == parent.CampaignId &&
+            child.PeriodStart == parent.PeriodStart && child.PeriodEnd == parent.PeriodEnd &&
+            child.ParentSourceRowId == parent.SourceRowId));
+
     public async Task<object> PerformanceAsync(string legalEntity, string shop, string channel, DateOnly from, DateOnly to, string currency, CancellationToken ct)
     {
         if (to < from || to.DayNumber - from.DayNumber > 366) throw new ArgumentException("Khoảng ngày không hợp lệ hoặc vượt quá 367 ngày.");
@@ -17,7 +43,7 @@ public sealed class GrowthReportingService(GrowthDbContext db)
         scopeOrders = scopeOrders.Where(x => x.OccurredAt >= startAt && x.OccurredAt < endAt).ToList();
         var periodSpends = scopeSpends.Where(x => x.Currency == currency && x.PeriodStart >= from && x.PeriodEnd <= to).ToList();
         // Campaign-total rows are retained as evidence, but excluded when lower-grain rows cover the same account, campaign and period.
-        var spends = periodSpends.Where(parent => parent.Grain != "CAMPAIGN" || !periodSpends.Any(child => child.Grain is "ADSET" or "AD" && child.Platform == parent.Platform && child.AccountId == parent.AccountId && child.CampaignId == parent.CampaignId && child.PeriodStart == parent.PeriodStart && child.PeriodEnd == parent.PeriodEnd && child.ParentSourceRowId == parent.SourceRowId)).ToList();
+        var spends = ExcludeParentSpend(periodSpends).ToList();
         var orders = scopeOrders.Where(x => x.Currency == currency).ToList();
         var income = await db.IncomeObservations.AsNoTracking().Where(x => x.LegalEntityId == legalEntity && x.ShopId == shop && x.Channel == channel && x.IsCurrent && x.Currency == currency).ToListAsync(ct);
         var refunds = await db.RefundOutcomes.AsNoTracking().Where(x => x.LegalEntityId == legalEntity && x.ShopId == shop && x.Channel == channel && x.IsCurrent && x.Status == "COMPLETED" && x.Currency == currency).ToListAsync(ct);

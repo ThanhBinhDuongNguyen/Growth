@@ -9,7 +9,7 @@ using Microsoft.AspNetCore.Mvc;
 namespace Growth.Api.Controllers;
 
 [ApiController, Route("api/auth")]
-public sealed class AuthController(IWebHostEnvironment environment, IAntiforgery antiforgery, CurrentActor actor) : ControllerBase
+public sealed class AuthController(IWebHostEnvironment environment, IAntiforgery antiforgery, CurrentActor actor, OperatorAccounts accounts) : ControllerBase
 {
     private static readonly IReadOnlyDictionary<string, (string Id, string Name, string Role)> DemoAccounts = new Dictionary<string, (string, string, string)>
     {
@@ -23,6 +23,16 @@ public sealed class AuthController(IWebHostEnvironment environment, IAntiforgery
 
     [AllowAnonymous, HttpGet("csrf")]
     public IActionResult Csrf() { var token = antiforgery.GetAndStoreTokens(HttpContext); return Ok(new { requestToken = token.RequestToken }); }
+
+    [AllowAnonymous, HttpPost("login"), Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("sign-in")]
+    public async Task<IActionResult> Login([FromBody] OperatorLoginRequest request)
+    {
+        var principal = accounts.Authenticate(request.Username, request.Password);
+        if (principal is null) return Unauthorized(new { message = "Tên đăng nhập hoặc mật khẩu không đúng." });
+        await HttpContext.SignInAsync(CookieAuthenticationDefaults.AuthenticationScheme, principal);
+        HttpContext.User = principal;
+        return Session();
+    }
 
     [AllowAnonymous, HttpPost("demo-login"), Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("sign-in")]
     public async Task<IActionResult> DemoLogin([FromBody] DemoLoginRequest request)
@@ -44,3 +54,4 @@ public sealed class AuthController(IWebHostEnvironment environment, IAntiforgery
 }
 
 public sealed record DemoLoginRequest(string Account);
+public sealed record OperatorLoginRequest(string Username, string Password);

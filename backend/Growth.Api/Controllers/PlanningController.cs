@@ -2,6 +2,7 @@ using System.Text.Json;
 using Growth.Api.Security;
 using Growth.Domain;
 using Growth.Infrastructure.Persistence;
+using Growth.Infrastructure.Reporting;
 using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Microsoft.EntityFrameworkCore;
@@ -9,8 +10,20 @@ using Microsoft.EntityFrameworkCore;
 namespace Growth.Api.Controllers;
 
 [ApiController, Authorize, Route("api/growth")]
-public sealed class PlanningController(GrowthDbContext db, CurrentActor actor) : ControllerBase
+public sealed class PlanningController(GrowthDbContext db, CurrentActor actor, GrowthReportingService reports, IConfiguration configuration) : ControllerBase
 {
+    private const string RuleVersion = "growth-proposal-v2";
+    private const int SampleDays = 30;
+    private (long? MinimumSpendMinor, int? MinimumSampleSize) Rules
+    {
+        get
+        {
+            var spend = configuration.GetValue<long?>("ProposalRules:MinimumSpendMinor");
+            var size = configuration.GetValue<int?>("ProposalRules:MinimumSampleSize");
+            return (spend > 0 ? spend : null, size > 0 ? size : null);
+        }
+    }
+
     private (string LegalEntity, string Shop, string Channel) Scope =>
         (actor.LegalEntities.First(), actor.Shops.First(), actor.Channels.First());
 
@@ -85,7 +98,7 @@ public sealed class PlanningController(GrowthDbContext db, CurrentActor actor) :
         return Ok(new
         {
             items = rows.OrderByDescending(x => x.CreatedAt).Select(ToProposal),
-            rules = new { ruleVersion = "growth-proposal-v1", minimumSpendMinor = (long?)null, minimumSampleSize = (int?)null },
+            rules = new { ruleVersion = RuleVersion, minimumSpendMinor = Rules.MinimumSpendMinor, minimumSampleSize = Rules.MinimumSampleSize, sampleDays = SampleDays, currency = "VND" },
             statusDefinitions = new[] { "PROPOSED", "APPROVED", "REJECTED" }
         });
     }
@@ -102,15 +115,26 @@ public sealed class PlanningController(GrowthDbContext db, CurrentActor actor) :
             return BadRequest(new { code = "VALIDATION_ERROR", message = "Cần 1–20 mã bằng chứng, mỗi mã tối đa 256 ký tự." });
 
         var (legalEntity, shop, channel) = Scope;
+        var rule = Rules;
+        var sampleStatus = "INSUFFICIENT";
+        var to = DateOnly.FromDateTime(DateTime.UtcNow);
+        var from = to.AddDays(1 - SampleDays);
+        (decimal SpendMinor, int SampleSize)? sample = null;
+        if (rule.MinimumSpendMinor is long minimumSpend && rule.MinimumSampleSize is int minimumSample)
+        {
+            sample = await reports.ProposalSampleAsync(legalEntity, shop, channel, from, to, ct);
+            if (sample.Value.SpendMinor >= minimumSpend && sample.Value.SampleSize >= minimumSample)
+                sampleStatus = "SUFFICIENT";
+        }
         var item = new OptimizationProposal
         {
             ProposalId = $"PROP-{Guid.NewGuid():N}", LegalEntityId = legalEntity, ShopId = shop, Channel = channel,
-            Reason = reason, EvidenceJson = JsonSerializer.Serialize(evidence), RuleVersion = "growth-proposal-v1",
-            Status = "PROPOSED", SampleStatus = "INSUFFICIENT", CreatedByUserId = actor.UserId,
+            Reason = reason, EvidenceJson = JsonSerializer.Serialize(evidence), RuleVersion = RuleVersion,
+            Status = "PROPOSED", SampleStatus = sampleStatus, CreatedByUserId = actor.UserId,
             CreatedBy = actor.DisplayName, CreatedAt = DateTimeOffset.UtcNow, Version = 1
         };
         db.OptimizationProposals.Add(item);
-        db.AuditRecords.Add(new AuditRecord { ActorId = actor.UserId, Action = "OPTIMIZATION_PROPOSAL_CREATED", Resource = "OptimizationProposal", ResourceId = item.ProposalId, Scope = $"{legalEntity}/{shop}/{channel}", At = item.CreatedAt, DetailsJson = JsonSerializer.Serialize(new { item.Status, evidenceCount = evidence.Length, item.RuleVersion }) });
+        db.AuditRecords.Add(new AuditRecord { ActorId = actor.UserId, Action = "OPTIMIZATION_PROPOSAL_CREATED", Resource = "OptimizationProposal", ResourceId = item.ProposalId, Scope = $"{legalEntity}/{shop}/{channel}", At = item.CreatedAt, DetailsJson = JsonSerializer.Serialize(new { item.Status, evidenceCount = evidence.Length, item.RuleVersion, item.SampleStatus, from, to, rule.MinimumSpendMinor, rule.MinimumSampleSize, measuredSpendMinor = sample?.SpendMinor, measuredSampleSize = sample?.SampleSize }) });
         await db.SaveChangesAsync(ct);
         return Created($"/api/growth/optimization-proposals/{item.ProposalId}", ToProposal(item));
     }

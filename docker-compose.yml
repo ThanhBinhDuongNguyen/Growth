@@ -28,6 +28,9 @@ services:
     tmpfs:
       - /tmp:mode=1777
     build: ./backend
+    env_file:
+      - path: ${APP_CONFIG_ENV_FILE:-./.env.production.local}
+        required: false
     environment:
       ASPNETCORE_ENVIRONMENT: ${ASPNETCORE_ENVIRONMENT:-Development}
       ASPNETCORE_HTTP_PORTS: 8080

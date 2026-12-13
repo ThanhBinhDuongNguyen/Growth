@@ -7,12 +7,12 @@
 .growth-sidebar-content nav { display: grid; gap: .25rem; }
 .growth-sidebar-content nav button { width: 100%; min-height: 44px; padding: .625rem .75rem; color: var(--nav-muted); border: 0; border-radius: var(--radius-md); font-size: 13px; }
 .growth-sidebar-content nav button svg { width: 20px; height: 20px; flex-shrink: 0; color: inherit; stroke-width: 1.75; }
-.growth-sidebar-content nav button:hover { background: #25425e; color: white; }
-.growth-sidebar-content nav button.active { color: white; background: #2d4e70; box-shadow: inset 3px 0 #91b7da; }
+.growth-sidebar-content nav button:hover { background: #1c222d; color: white; }
+.growth-sidebar-content nav button.active { color: white; background: var(--brand); box-shadow: inset 3px 0 #8ebaff; }
 .growth-sidebar-content nav button.active svg { color: white; }
 .growth-column { min-width: 0; flex: 1; }
 .growth-column .toolbar { min-height: 64px; height: 64px; padding: 0 2rem; flex-direction: row; align-items: center; gap: .75rem; }
-.growth-column .toolbar-title { flex: 1; min-width: 0; }
+.growth-column .toolbar-title { flex: 1; min-width: 0; white-space: normal; overflow-wrap: anywhere; }
 .growth-column .toolbar-title b { font-size: 14px; }
 .growth-column .toolbar-title span { font-size: 12px; }
 .growth-column .toolbar-filters { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem; padding: 1rem 2rem 0; }
@@ -81,3 +81,33 @@
   .growth-evidence-heading, .growth-evidence-body { padding:12px; }
   .growth-evidence-heading h2 { font-size:16px; }
 }
+
+
+.growth-content, .growth-panel, .growth-chart-card, .toolbar-filters > label { min-width: 0; }
+.growth-content :is(.form-grid,.mapping-grid,.scenario-result,.source-summary,.export-controls,.review-guard) { gap: 10px; }
+.growth-content :is(input,select,textarea) { max-width: 100%; }
+.growth-content .table-scroll { max-width: 100%; overflow-x: auto; overscroll-behavior-inline: contain; }
+@media(max-width:640px) {
+  .growth-column .toolbar { height: auto; min-height: 72px; flex-wrap: wrap; }
+  .growth-column .toolbar-title b { font-size: 16px; }
+  .growth-column .toolbar > .button { flex-shrink: 0; padding: 10px; }
+  .growth-content :is(.scenario-result,.source-summary,.export-controls) { flex-wrap: wrap; }
+  .growth-content .scope-stamp { max-width: 100%; overflow-wrap: anywhere; }
+}
+@media(prefers-reduced-motion:reduce) {
+  *, *::before, *::after { scroll-behavior: auto !important; animation-duration: 0.01ms !important; transition-duration: 0.01ms !important; }
+}
+
+.growth-attribution-assignment { margin-block:20px; padding-block:16px; border-block:1px solid var(--line); min-width:0; }
+.growth-attribution-assignment .form-grid { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; }
+.growth-attribution-assignment :is(label,select,input) { min-width:0; max-width:100%; }
+.growth-attribution-assignment label:has(input[type="checkbox"]) { display:flex; align-items:flex-start; gap:10px; }
+.growth-attribution-assignment input[type="checkbox"] { width:auto; flex-shrink:0; }
+.growth-attribution-assignment .action-row { display:flex; gap:10px; flex-wrap:wrap; }
+.growth-attribution-assignment p { overflow-wrap:anywhere; }
+
+.growth-governance-actions{display:flex;flex-wrap:wrap;gap:10px;margin-bottom:16px}.growth-governance-form{display:grid;gap:14px;min-width:0;border:0;padding:0}.growth-governance-form label{display:grid;gap:6px;min-width:0}.growth-governance-form input,.growth-governance-form select{width:100%;min-width:0}.growth-governance-form input[type=checkbox]{width:auto}.growth-governance-form div>label{display:flex;align-items:center;gap:10px;margin-top:8px}.growth-governance-detail dd{margin:6px 0 16px;overflow-wrap:anywhere;white-space:pre-wrap}.growth-governance-detail dt{font-weight:600}
+
+/* Keep proposal controls aligned with the panel fields on desktop and mobile. */
+.growth-form-actions{display:flex;flex-wrap:wrap;gap:10px;padding:0 18px 10px}.growth-attribution-chart .growth-chart{height:auto;min-height:240px}.growth-attribution-chart .attribution-chart-layout{align-items:center;min-height:240px}.growth-attribution-chart .chart-status-list{padding:10px}
+@media(max-width:760px){.growth-form-actions{padding:0 12px 10px}.growth-attribution-chart .attribution-chart-layout{grid-template-columns:minmax(0,1fr);gap:0}.growth-attribution-chart .chart-status-list{padding:0 10px 10px}}

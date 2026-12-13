@@ -37,11 +37,39 @@ Ghi thay đổi API dùng CSRF header `X-CSRF-TOKEN`; authentication prototype h
 
 ## Giới hạn và việc còn lại trước production
 
-- Thay demo login bằng identity provider thật; kiểm tra RBAC cùng chủ sở hữu nghiệp vụ.
+- Cấu hình tài khoản vận hành riêng của Growth và kiểm tra RBAC cùng chủ sở hữu nghiệp vụ. Các ứng dụng vẫn đăng nhập độc lập; không yêu cầu SSO.
 - Kết nối producer OMS/Finance/Ads thật, quản lý credentials qua secret store; chạy contract test với producer thực.
 - Chưa có quy tắc FX đã được duyệt. Do đó không được gộp các tiền tệ khác nhau thành một tổng.
 - Attribution chưa tự suy ra mapping/evidence; mapping thủ công và chưa thay thế kết luận tài chính.
-- Offer/Booking/Live scenarios và proposal/review được lưu trong backend theo scope; campaign budget execution và lệnh gửi ra nền tảng quảng cáo không thuộc phần triển khai này. Policy ngưỡng mẫu/chi tiêu còn chưa cấu hình nên proposal hiện không đủ điều kiện scale.
+- Offer/Booking/Live scenarios và proposal/review được lưu trong backend theo scope; campaign budget execution và lệnh gửi ra nền tảng quảng cáo không thuộc phần triển khai này. Admin có thể cấu hình ngưỡng mẫu/chi tiêu theo scope; khi chưa cấu hình đủ, proposal không đủ điều kiện scale.
 - Report hiện lọc một số thời điểm SQLite trong bộ nhớ sau query để giữ semantics `DateTimeOffset`; cần chuẩn hóa/store date key và index trước khi dùng dataset lớn.
-- Chưa kiểm thử cạnh tranh thật giữa DbContext, restart persistence, mobile/browser interaction, concurrency import, H12/H13, hay toàn bộ cutover rollback.
+- Chưa kiểm thử tải cạnh tranh thực tế, restart persistence toàn bộ workflow, concurrency import, H12/H13 production hay toàn bộ cutover rollback. Browser responsive và các quyền được kiểm tra theo phạm vi ghi bên dưới.
 - Dùng SQLite cục bộ cho prototype; cần chốt vận hành/backup/migration khi triển khai môi trường dùng chung.
+
+## Kiểm chứng local ngày 12/12/2026
+
+- Backend: 9 test pass, gồm export đúng kỳ/scope, import preview/commit/replay, JSON dòng import và cutover qua nhiều tài khoản.
+- Frontend: lint và production build pass.
+- Browser: lưu mapping campaign, offer và proposal rồi reload; preview/commit import và tải CSV lỗi; Finance Reviewer không sửa offer/mapping; popup/Escape khi giảm chuyển động đều pass.
+- Growth + Finance: 138 kiểm tra màn hình/kích thước 360, 390, 768, 1024, 1440px, không tràn document và không có pageerror.
+- CSV report/attribution dùng cùng định nghĩa và bộ lọc với màn hình, kèm snapshot/definition/scope/unknownCount; lịch sử import xuất tất cả batch trong scope, có nhãn riêng.
+- Đã giữ source/phase/version của cutover khi freeze và đổi tài khoản; maker không tự duyệt. Giới hạn kiểm chứng: chưa có test rollback sau giao dịch mới hay tải lớn/concurrency thực tế.
+- Dữ liệu dùng trong browser test được cách ly trong artifacts, không sửa database người dùng. Đây là prototype local, chưa xác nhận connector Ads/OMS/Finance production.
+
+Test nhanh: chạy START-LOCAL.cmd; dùng analyst / GrowthDemo!2026. Tạo mapping tại Đối chiếu attribution, lưu offer/proposal rồi tải lại. Dùng owner để kiểm tra review; dùng admin và owner độc lập khi kiểm tra chuyển nguồn.
+
+## Hoàn thiện cấu hình ngày 12/12/2026
+
+- Màn Nguồn có policy theo legal entity/shop/channel: ngưỡng chi tiêu, cỡ mẫu và cửa sổ attribution. Admin ghi, các vai trò khác đọc; mỗi thay đổi cần lý do, version và audit từ phiên đăng nhập. Các ngưỡng nghiệp vụ không tự điền giả định.
+- Proposal đóng băng version policy khi tạo; policy đổi thì không duyệt proposal cũ, cần đánh giá lại. Attribution có cấu hình vẫn là xác nhận thủ công (`CONFIGURED_MANUAL`), không tự tính lại lịch sử.
+- Có bảng chỉ rõ transport CSV/API được hỗ trợ; không đồng nghĩa connector production đã kết nối. Không gửi lệnh chạy quảng cáo.
+- Kiểm chứng: 11 test backend, lint/build pass; 4 nhóm browser pass (lưu/reload policy, refresh proposal, phân quyền và 5 kích thước). Migration trên bản sao DB giữ nguyên các dòng nghiệp vụ và không có lỗi khóa ngoại.
+
+## Gán attribution có chứng cứ — đợt tiếp theo 12/12/2026
+
+- Tại Đối chiếu attribution → Xem bằng chứng, Analyst/Admin có thể chọn event nguồn và trọng số rồi xác nhận thủ công. Nguồn lấy từ API trong scope; không thêm event giả vào DB người dùng. Admin cần cấu hình policy trước.
+- `GET /api/growth/attribution/evidence?orderId=...` trả event cùng tiền tệ, có campaign mapping duy nhất và đúng nền tảng. Event ID trùng giữa các measurement source hoặc campaign ID mơ hồ bị loại; API ghi cũng kiểm tra lại các điều kiện này. Chưa suy được quan hệ click/order hay cửa sổ từ touchpoint đáng tin cậy nên người xác nhận phải kiểm tra, không coi đây là attribution tự động.
+- `POST /api/growth/attribution/assign` giữ audit/evidence/version và trọng số không vượt 100%; key cũ replay kết quả, gán lại cùng campaign/model bằng key mới trả `ALREADY_ATTRIBUTED`. Popup không ghi đè lịch sử; lỗi policy có nút tải lại.
+- Conversion ingest chuẩn hóa mã tiền tệ và đưa tiền tệ vào kiểm tra event trùng. Key của request duplicate cũng được giữ để không thể tái dùng với payload khác.
+- Regression: 13 test backend pass; frontend lint/production build pass. Browser 5 nhóm kiểm tra pass, có stale policy, mất response rồi retry cùng key, reload, quyền Finance Reviewer và 5 kích thước. Một assignment và một audit được ghi cho fixture dù retry; khóa ngoại không lỗi.
+- Không thêm migration, dependency hoặc credentials. DB thật không đổi; mọi fixture/ảnh/log của đợt này ở `artifacts/growth-attribution-20261212` trong workspace.

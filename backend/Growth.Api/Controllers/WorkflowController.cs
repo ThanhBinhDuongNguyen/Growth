@@ -29,7 +29,10 @@ public sealed class WorkflowController(GrowthDbContext db, CurrentActor actor) :
         if (next is "APPROVED" or "REJECTED")
         {
             actor.RequireRole("Finance Reviewer", "Budget Owner", "Admin");
-            if (item.OwnerUserId == actor.UserId) return StatusCode(403, new { code = "SCOPE_DENIED", message = "Người tạo/owner không thể tự duyệt hồ sơ." });
+            using var priorHistory=JsonDocument.Parse(item.HistoryJson);
+            var proposer=priorHistory.RootElement.EnumerateArray().LastOrDefault(x=>x.TryGetProperty("state",out var state)&&state.GetString()=="PROPOSED");
+            var selfProposed=proposer.ValueKind==JsonValueKind.Object&&proposer.TryGetProperty("actorId",out var proposerId)&&proposerId.GetString()==actor.UserId;
+            if (item.OwnerUserId == actor.UserId || selfProposed) return StatusCode(403, new { code = "SCOPE_DENIED", message = "Người tạo/owner không thể tự duyệt hồ sơ." });
         }
         else if (next == "VERIFIED") actor.RequireRole("Finance Reviewer", "Budget Owner", "Admin");
         else actor.RequireRole("Growth Analyst", "Admin");

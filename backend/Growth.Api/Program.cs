@@ -1,3 +1,4 @@
+﻿using Prototype.Access;
 using System.Security.Claims;
 using System.Text.Json;
 using Growth.Api.Security;
@@ -63,6 +64,7 @@ builder.WebHost.ConfigureKestrel(options =>
     options.AddServerHeader = false;
     options.Limits.MaxRequestBodySize = 10_000_000;
 });
+builder.AddModuleAccess();
 var app = builder.Build();
 app.Use(async (context, next) =>
 {
@@ -79,7 +81,7 @@ app.UseExceptionHandler();
 app.UseRouting();
 app.UseRateLimiter();
 if (app.Environment.IsDevelopment()) { app.UseSwagger(); app.UseSwaggerUI(); }
-app.UseAuthentication();
+app.UseAuthentication(); app.UsePrototypeAccess();
 app.Use(async (context, next) =>
 {
     try

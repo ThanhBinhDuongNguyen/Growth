@@ -1,3 +1,4 @@
+﻿import {accessCan,accessCanWrite} from '../access/AccessShell'
 let fixtureRequest
 let csrfToken
 let sessionRequest
@@ -5,7 +6,7 @@ const importCommitKeys = new Map()
 
 const dataMode = import.meta.env.VITE_GROWTH_DATA_MODE || 'api'
 const isDemoMode = dataMode === 'demo'
-export const demoLoginEnabled = import.meta.env.DEV || import.meta.env.VITE_GROWTH_DEMO_LOGIN === 'true'
+export const demoLoginEnabled = false
 
 async function request(path, options = {}) {
   const method = (options.method || 'GET').toUpperCase()
@@ -20,6 +21,7 @@ async function request(path, options = {}) {
     headers.set('X-CSRF-TOKEN', csrfToken)
   }
   const response = await fetch(path, { ...options, method, headers, credentials: 'same-origin' })
+  if (response.status === 401) window.dispatchEvent(new Event('growth-session-expired'))
   if (response.status === 401) throw Object.assign(new Error('Phiên đăng nhập hết hạn hoặc chưa đăng nhập.'), { status: 401 })
   if (!response.ok) {
     let problem
@@ -32,13 +34,7 @@ async function request(path, options = {}) {
 
 async function ensureSession() {
   if (!sessionRequest) sessionRequest = (async () => {
-    try { return await request('/api/auth/session') }
-    catch (error) {
-      if (error.status !== 401 || !demoLoginEnabled) throw error
-      try { await loginDemoAccount('analyst') }
-      catch (loginError) { if (loginError.status === 404) throw error; throw loginError }
-      return request('/api/auth/session')
-    }
+    return request('/api/auth/session')
   })().catch(error => { sessionRequest = undefined; throw error })
   return sessionRequest
 }
@@ -61,17 +57,17 @@ async function loadApiWorkspace(scope) {
   const params = new URLSearchParams({ shopId, channel, from, to })
   const [base, report, attribution, imports, exceptions, sources, campaigns, offers, proposals] = await Promise.all([
     request('/api/growth/meta'),
-    request(`/api/growth/report?${params}`),
-    request(`/api/growth/attribution?${params}`),
-    request('/api/growth/imports'),
-    request('/api/growth/exceptions'),
-    request('/api/growth/sources'),
-    request('/api/growth/campaign-mappings'),
-    request('/api/growth/offer-scenarios'),
-    request('/api/growth/optimization-proposals'),
+    accessCan('report')?request(`/api/growth/report?${params}`):Promise.resolve({rows:[]}),
+    accessCan('attribution')?request(`/api/growth/attribution?${params}`):Promise.resolve({rows:[],policy:{}}),
+    accessCan('imports')?request('/api/growth/imports'):Promise.resolve({batches:[]}),
+    accessCan('exceptions')?request('/api/growth/exceptions'):Promise.resolve({cases:[]}),
+    accessCan('sources')?request('/api/growth/sources'):Promise.resolve({sources:[]}),
+    accessCan('attribution')?request('/api/growth/campaign-mappings'):Promise.resolve({items:[]}),
+    accessCan('offers')?request('/api/growth/offer-scenarios'):Promise.resolve({items:[]}),
+    accessCan('proposals')?request('/api/growth/optimization-proposals'):Promise.resolve({items:[]}),
   ])
   const meta = { ...base.meta, period: { ...base.meta.period, start: from, end: to } }
-  const scopeData = { ...base.scope, period: scope.period, role: base.scope.role }
+  const scopeData = { ...base.scope, period: scope.period, role: accessCanWrite()?base.scope.role:"Read only" }
   const unknownCount = report.rows.filter(row => row.qualityStatus !== 'COMPLETE').length
   return {
     ...base, meta, scope: scopeData, report, attribution, imports, exceptions, sources, campaigns,
@@ -107,6 +103,9 @@ export const growthService = {
     form.append('source', source)
     return request('/api/growth/imports/preview', { method: 'POST', body: form })
   },
+  getImportRows(batchId) {
+    return request(`/api/growth/imports/${encodeURIComponent(batchId)}/rows`)
+  },
   async commitImport(batchId, checksum) {
     const idem = importCommitKeys.get(batchId) || crypto.randomUUID()
     importCommitKeys.set(batchId, idem)
@@ -129,6 +128,24 @@ export const growthService = {
   cutover(source, phase, payload) {
     return request(`/api/growth/sources/${encodeURIComponent(source)}/cutover/${phase}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
   },
+  ingestConversion(payload, key) {
+    return request('/api/growth/conversions/ingest', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key }, body: JSON.stringify(payload) })
+  },
+  getAttributionEvidence(orderId) {
+    return request(`/api/growth/attribution/evidence?${new URLSearchParams({ orderId })}`)
+  },
+  assignAttribution(payload, key) {
+    return request('/api/growth/attribution/assign', { method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key }, body: JSON.stringify(payload) })
+  },
+  revokeAttribution(id, payload, key) { return request(`/api/growth/attribution/${id}/revoke`, { method: 'POST', headers: { 'Content-Type': 'application/json', 'Idempotency-Key': key }, body: JSON.stringify(payload) }) },
+  getAdvertising() { return request('/api/growth/advertising') },
+  saveAdvertising(kind, reference, payload) { return request(`/api/growth/advertising/${kind}/${encodeURIComponent(reference)}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }) },
+  checkAdvertising(payload) { return request('/api/growth/advertising/payload-check', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }) },
+  getPolicy() { return request('/api/growth/policy') },
+  savePolicy(payload) { return request('/api/growth/policy', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) }) },
+  saveCampaignMapping(payload) {
+    return request('/api/growth/campaign-mappings', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
+  },
   createOfferScenario(payload) {
     return request('/api/growth/offer-scenarios', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
   },
@@ -138,9 +155,14 @@ export const growthService = {
   transitionProposal(proposalId, payload) {
     return request(`/api/growth/optimization-proposals/${encodeURIComponent(proposalId)}/transition`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
   },
-  async exportReport(dataset) {
+  async logout() {
+    await request('/api/auth/logout', { method: 'POST' })
+    this.clearCache()
+    window.location.reload()
+  },
+  async exportReport(dataset, filters = {}) {
     await ensureSession()
-    const response = await fetch(`/api/growth/exports/${encodeURIComponent(dataset)}`, { credentials: 'same-origin', headers: { Accept: 'text/csv' } })
+    const response = await fetch(`/api/growth/exports/${encodeURIComponent(dataset)}?${new URLSearchParams(filters)}`, { credentials: 'same-origin', headers: { Accept: 'text/csv' } })
     if (!response.ok) {
       const problem = await response.json().catch(() => ({}))
       throw new Error(problem.detail || problem.message || `Xuất dữ liệu thất bại (${response.status}).`)

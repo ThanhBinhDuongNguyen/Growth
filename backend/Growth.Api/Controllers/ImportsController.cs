@@ -106,7 +106,7 @@ public sealed class ImportsController(GrowthDbContext db, CurrentActor actor) : 
         db.AuditRecords.Add(new AuditRecord { ActorId = actor.UserId, Action = "IMPORT_COMMIT", Resource = "ImportBatch", ResourceId = batch.BatchId, Scope = idemScope, At = DateTimeOffset.UtcNow, DetailsJson = JsonSerializer.Serialize(new { batch.Source, batch.Checksum, batch.Accepted, batch.Duplicate, batch.Rejected }) });
         await db.SaveChangesAsync(ct);
         var result = ToResult(batch, false);
-        db.IdempotencyRecords.Add(new IdempotencyRecord { ScopeKey = idemScope, Key = idempotencyKey, PayloadHash = bodyHash, ResultJson = JsonSerializer.Serialize(result), CreatedAt = DateTimeOffset.UtcNow });
+        db.IdempotencyRecords.Add(new IdempotencyRecord { ScopeKey = idemScope, Key = idempotencyKey, PayloadHash = bodyHash, ResultJson = JsonSerializer.Serialize(result, new JsonSerializerOptions(JsonSerializerDefaults.Web)), CreatedAt = DateTimeOffset.UtcNow });
         await db.SaveChangesAsync(ct);
         await transaction.CommitAsync(ct);
         return Ok(result);
@@ -117,7 +117,7 @@ public sealed class ImportsController(GrowthDbContext db, CurrentActor actor) : 
     {
         var scope = GetScope();
         var batch = await db.ImportBatches.AsNoTracking().SingleOrDefaultAsync(x => x.BatchId == batchId && x.LegalEntityId == scope.Le && x.ShopId == scope.Shop && x.Channel == scope.Channel, ct);
-        return batch is null ? NotFound() : Ok(JsonSerializer.Deserialize<object[]>(batch.RowResultsJson) ?? []);
+        return batch is null ? NotFound() : Ok(JsonSerializer.Deserialize<List<ImportRowResult>>(batch.RowResultsJson) ?? []);
     }
 
     private async Task<string> ClassifyAsync(string source, (string Le, string Shop, string Channel) scope, Dictionary<string,string> row, Dictionary<string,(int Revision,string Hash)> seen, CancellationToken ct)
@@ -184,7 +184,7 @@ public sealed class ImportsController(GrowthDbContext db, CurrentActor actor) : 
         if (source == "FINANCE_INCOME" && !long.TryParse(row["amountMinor"], NumberStyles.AllowLeadingSign, CultureInfo.InvariantCulture, out _)) yield return "amountMinor phải là số nguyên.";
         if (row.TryGetValue("sourceRevision", out var rawRevision) && rawRevision.Length > 0 && (!int.TryParse(rawRevision, NumberStyles.None, CultureInfo.InvariantCulture, out var parsedRevision) || parsedRevision < 1)) yield return "sourceRevision phải là số nguyên dương.";
     }
-    private static object ToResult(ImportBatch batch, bool duplicate) => new { batchId = batch.BatchId, source = batch.Source, fileName = batch.FileName, checksum = batch.Checksum, rowsTotal = batch.RowsTotal, accepted = batch.Accepted, duplicate = batch.Duplicate, rejected = batch.Rejected, status = duplicate ? "DUPLICATE" : batch.Status, previewDuplicate = duplicate, rowResults = JsonSerializer.Deserialize<object[]>(batch.RowResultsJson) ?? [], createdAt = batch.CreatedAt };
+    private static object ToResult(ImportBatch batch, bool duplicate) => new { batchId = batch.BatchId, source = batch.Source, fileName = batch.FileName, checksum = batch.Checksum, rowsTotal = batch.RowsTotal, accepted = batch.Accepted, duplicate = batch.Duplicate, rejected = batch.Rejected, status = duplicate ? "DUPLICATE" : batch.Status, previewDuplicate = duplicate, rowResults = JsonSerializer.Deserialize<List<ImportRowResult>>(batch.RowResultsJson) ?? [], createdAt = batch.CreatedAt };
 
     private sealed record ImportRowResult(int Line, string Status, string Reason, Dictionary<string,string> Values);
     public sealed record CommitRequest(string ExpectedChecksum);

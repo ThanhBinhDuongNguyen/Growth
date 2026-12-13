@@ -5,8 +5,8 @@ const COLORS = ['var(--chart-1)', 'var(--chart-2)', '#d49a36', '#96a2b5']
 const shortDate = date => new Intl.DateTimeFormat('vi-VN', { day: '2-digit', month: 'short', timeZone: 'UTC' }).format(new Date(`${date}T12:00:00Z`))
 const compactMoney = value => new Intl.NumberFormat('vi-VN', { notation: 'compact', maximumFractionDigits: 1 }).format(value)
 
-function ChartFrame({ title, detail, children, footer }) {
-  return <section className="growth-chart-card"><header><div><h3>{title}</h3><p>{detail}</p></div></header><div className="growth-chart">{children}</div>{footer}</section>
+function ChartFrame({ title, detail, children, footer, className = '' }) {
+  return <section className={`growth-chart-card ${className}`}><header><div><h3>{title}</h3><p>{detail}</p></div></header><div className="growth-chart">{children}</div>{footer}</section>
 }
 
 export function SpendRevenueChart({ series = [], currency = 'VND', knownDays = 0, totalDays = 0 }) {
@@ -24,8 +24,8 @@ export function SpendRevenueChart({ series = [], currency = 'VND', knownDays = 0
 export function AttributionMixChart({ rows = [] }) {
   const counts = rows.reduce((result, row) => { result[row.attributionStatus] = (result[row.attributionStatus] || 0) + 1; return result }, {})
   const data = Object.entries(counts).map(([name, value]) => ({ name: name.replaceAll('_',' '), value }))
-  return <ChartFrame title="Trạng thái attribution" detail={`${rows.length} đơn trong fixture · chưa đủ cơ sở so sánh model`}>
-    {data.length ? <div className="attribution-chart-layout"><ResponsiveContainer width="100%" height={190}><PieChart><Pie data={data} dataKey="value" nameKey="name" innerRadius={52} outerRadius={76} paddingAngle={2} stroke="#fff" strokeWidth={3}>{data.map((item,index)=><Cell key={item.name} fill={COLORS[index%COLORS.length]}/>)}</Pie><Tooltip formatter={(value,name)=>[`${value} đơn`,name]}/></PieChart></ResponsiveContainer><div className="chart-status-list">{data.map((item,index)=><div key={item.name}><i style={{background:COLORS[index%COLORS.length]}}/><span>{item.name}</span><b>{item.value}</b></div>)}</div></div> : <p className="chart-empty">Chưa có order để phân loại.</p>}
+  return <ChartFrame className="growth-attribution-chart" title="Trạng thái attribution" detail={`${rows.length} đơn trong phạm vi đang chọn · chưa đủ cơ sở so sánh model`}>
+    {data.length ? <div className="attribution-chart-layout"><ResponsiveContainer width="100%" height={240}><PieChart><Pie data={data} dataKey="value" nameKey="name" innerRadius={70} outerRadius={100} paddingAngle={2} stroke="#fff" strokeWidth={3}>{data.map((item,index)=><Cell key={item.name} fill={COLORS[index%COLORS.length]}/>)}</Pie><Tooltip formatter={(value,name)=>[`${value} đơn`,name]}/></PieChart></ResponsiveContainer><div className="chart-status-list">{data.map((item,index)=><div key={item.name}><i style={{background:COLORS[index%COLORS.length]}}/><span>{item.name}</span><b>{item.value}</b></div>)}</div></div> : <p className="chart-empty">Chưa có order để phân loại.</p>}
   </ChartFrame>
 }
 

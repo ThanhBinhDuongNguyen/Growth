@@ -55,6 +55,9 @@ public sealed class ConversionEvent
     public string Currency { get; set; } = "VND";
     public DateTimeOffset OccurredAt { get; set; }
     public string? ClickId { get; set; }
+    public string? OrderId { get; set; }
+    public DateTimeOffset? OrderOccurredAt { get; set; }
+    public string? SourceReference { get; set; }
 }
 
 public sealed class CampaignMapping
@@ -85,6 +88,7 @@ public sealed class AttributionAssignment
     public int WeightBasisPoints { get; set; } = 10000;
     public int WindowDays { get; set; } = 30;
     public DateTimeOffset ComputedAt { get; set; }
+    public DateTimeOffset? RevokedAt { get; set; }
 }
 
 public sealed class ImportBatch
@@ -293,4 +297,18 @@ public sealed class OptimizationProposal
     public DateTimeOffset? ReviewedAt { get; set; }
     public string? RejectionReason { get; set; }
     public int Version { get; set; } = 1;
+}
+
+public sealed class GrowthPolicy
+{
+    public required string LegalEntityId { get; set; }
+    public required string ShopId { get; set; }
+    public required string Channel { get; set; }
+    public long? MinimumSpendMinor { get; set; }
+    public int? MinimumSampleSize { get; set; }
+    public int? AttributionWindowDays { get; set; }
+    public string AttributionModel { get; set; } = "LAST_NON_DIRECT";
+    public int Version { get; set; }
+    public required string UpdatedBy { get; set; }
+    public DateTimeOffset UpdatedAt { get; set; }
 }

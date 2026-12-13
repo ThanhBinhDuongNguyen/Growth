@@ -24,3 +24,7 @@ Thumbs.db
 **/growth.local.db
 **/growth.local.db-wal
 **/growth.local.db-shm
+
+# SQLite runtime sidecars (keep historical tracked database unchanged)
+**/*.db-shm
+**/*.db-wal

@@ -1,10 +1,12 @@
-using Growth.Domain;
+﻿using Growth.Domain;
 using Microsoft.EntityFrameworkCore;
 
 namespace Growth.Infrastructure.Persistence;
 
 public sealed class GrowthDbContext(DbContextOptions<GrowthDbContext> options) : DbContext(options)
 {
+    public DbSet<AdvertisingGovernance> AdvertisingGovernance => Set<AdvertisingGovernance>();
+    public DbSet<GrowthPolicy> GrowthPolicies => Set<GrowthPolicy>();
     public DbSet<SpendObservation> SpendObservations => Set<SpendObservation>();
     public DbSet<OrderOutcome> OrderOutcomes => Set<OrderOutcome>();
     public DbSet<ConversionEvent> ConversionEvents => Set<ConversionEvent>();
@@ -25,13 +27,16 @@ public sealed class GrowthDbContext(DbContextOptions<GrowthDbContext> options) :
 
     protected override void OnModelCreating(ModelBuilder model)
     {
+        model.Entity<AdvertisingGovernance>().HasIndex(x => new { x.LegalEntityId, x.ShopId, x.Channel, x.Kind, x.Reference, x.Version }).IsUnique();
+        model.Entity<GrowthPolicy>().HasKey(x => new { x.LegalEntityId, x.ShopId, x.Channel });
+        model.Entity<GrowthPolicy>().Property(x => x.Version).IsConcurrencyToken();
         model.Entity<SpendObservation>().HasIndex(x => new { x.LegalEntityId, x.ShopId, x.Channel, x.Platform, x.AccountId, x.SourceRowId, x.Revision }).IsUnique();
         model.Entity<SpendObservation>().HasIndex(x => new { x.LegalEntityId, x.ShopId, x.Channel, x.IsCurrent, x.PeriodStart });
         model.Entity<OrderOutcome>().HasIndex(x => new { x.LegalEntityId, x.Channel, x.ShopId, x.OrderId, x.LineId, x.Revision }).IsUnique();
         model.Entity<OrderOutcome>().HasIndex(x => new { x.LegalEntityId, x.ShopId, x.Channel, x.IsCurrent, x.OccurredAt });
         model.Entity<ConversionEvent>().HasIndex(x => new { x.LegalEntityId, x.ShopId, x.Channel, x.Platform, x.MeasurementSource, x.EventId }).IsUnique();
         model.Entity<CampaignMapping>().HasIndex(x => new { x.LegalEntityId, x.ShopId, x.Channel, x.Platform, x.AccountId, x.ExternalId }).IsUnique();
-        model.Entity<AttributionAssignment>().HasIndex(x => new { x.LegalEntityId, x.ShopId, x.Channel, x.OrderId, x.Model, x.CampaignId }).IsUnique();
+        model.Entity<AttributionAssignment>().HasIndex(x => new { x.LegalEntityId, x.ShopId, x.Channel, x.OrderId, x.Model, x.CampaignId }).HasFilter("\"RevokedAt\" IS NULL").IsUnique();
         model.Entity<ImportBatch>().HasIndex(x => new { x.LegalEntityId, x.ShopId, x.Channel, x.Checksum }).IsUnique();
         model.Entity<ImportBatch>().HasIndex(x => new { x.LegalEntityId, x.ShopId, x.Channel, x.BatchId }).IsUnique();
         model.Entity<IncomeObservation>().HasIndex(x => new { x.LegalEntityId, x.ShopId, x.Channel, x.SourceRowId, x.Revision }).IsUnique();

@@ -14,15 +14,16 @@ public sealed class PlanningController(GrowthDbContext db, CurrentActor actor, G
 {
     private const string RuleVersion = "growth-proposal-v2";
     private const int SampleDays = 30;
-    private (long? MinimumSpendMinor, int? MinimumSampleSize) Rules
+    private async Task<(long? MinimumSpendMinor, int? MinimumSampleSize, int PolicyVersion)> RulesAsync(CancellationToken ct)
     {
-        get
-        {
-            var spend = configuration.GetValue<long?>("ProposalRules:MinimumSpendMinor");
-            var size = configuration.GetValue<int?>("ProposalRules:MinimumSampleSize");
-            return (spend > 0 ? spend : null, size > 0 ? size : null);
-        }
+        var (le, shop, channel) = Scope;
+        var policy = await db.GrowthPolicies.AsNoTracking().SingleOrDefaultAsync(x => x.LegalEntityId == le && x.ShopId == shop && x.Channel == channel, ct);
+        if (policy is not null) return (policy.MinimumSpendMinor, policy.MinimumSampleSize, policy.Version);
+        var spend = configuration.GetValue<long?>("ProposalRules:MinimumSpendMinor");
+        var size = configuration.GetValue<int?>("ProposalRules:MinimumSampleSize");
+        return (spend > 0 ? spend : null, size > 0 ? size : null, 0);
     }
+    private static string RuleName(int version) => version == 0 ? RuleVersion : $"{RuleVersion}-policy-{version}";
 
     private (string LegalEntity, string Shop, string Channel) Scope =>
         (actor.LegalEntities.First(), actor.Shops.First(), actor.Channels.First());
@@ -33,7 +34,7 @@ public sealed class PlanningController(GrowthDbContext db, CurrentActor actor, G
         var (legalEntity, shop, channel) = Scope;
         var rows = await db.OfferScenarios.AsNoTracking()
             .Where(x => x.LegalEntityId == legalEntity && x.ShopId == shop && x.Channel == channel)
-            .Take(200).ToListAsync(ct);
+            .OrderByDescending(x => x.Id).Take(200).ToListAsync(ct);
         return Ok(new
         {
             scenarios = rows.OrderByDescending(x => x.CreatedAt).Select(ToScenario),
@@ -92,13 +93,14 @@ public sealed class PlanningController(GrowthDbContext db, CurrentActor actor, G
     public async Task<IActionResult> Proposals(CancellationToken ct)
     {
         var (legalEntity, shop, channel) = Scope;
+        var rule = await RulesAsync(ct);
         var rows = await db.OptimizationProposals.AsNoTracking()
             .Where(x => x.LegalEntityId == legalEntity && x.ShopId == shop && x.Channel == channel)
-            .Take(200).ToListAsync(ct);
+            .OrderByDescending(x => x.Id).Take(200).ToListAsync(ct);
         return Ok(new
         {
             items = rows.OrderByDescending(x => x.CreatedAt).Select(ToProposal),
-            rules = new { ruleVersion = RuleVersion, minimumSpendMinor = Rules.MinimumSpendMinor, minimumSampleSize = Rules.MinimumSampleSize, sampleDays = SampleDays, currency = "VND" },
+            rules = new { ruleVersion = RuleName(rule.PolicyVersion), minimumSpendMinor = rule.MinimumSpendMinor, minimumSampleSize = rule.MinimumSampleSize, sampleDays = SampleDays, currency = "VND" },
             statusDefinitions = new[] { "PROPOSED", "APPROVED", "REJECTED" }
         });
     }
@@ -115,7 +117,7 @@ public sealed class PlanningController(GrowthDbContext db, CurrentActor actor, G
             return BadRequest(new { code = "VALIDATION_ERROR", message = "Cần 1–20 mã bằng chứng, mỗi mã tối đa 256 ký tự." });
 
         var (legalEntity, shop, channel) = Scope;
-        var rule = Rules;
+        var rule = await RulesAsync(ct);
         var sampleStatus = "INSUFFICIENT";
         var to = DateOnly.FromDateTime(DateTime.UtcNow);
         var from = to.AddDays(1 - SampleDays);
@@ -129,7 +131,7 @@ public sealed class PlanningController(GrowthDbContext db, CurrentActor actor, G
         var item = new OptimizationProposal
         {
             ProposalId = $"PROP-{Guid.NewGuid():N}", LegalEntityId = legalEntity, ShopId = shop, Channel = channel,
-            Reason = reason, EvidenceJson = JsonSerializer.Serialize(evidence), RuleVersion = RuleVersion,
+            Reason = reason, EvidenceJson = JsonSerializer.Serialize(evidence), RuleVersion = RuleName(rule.PolicyVersion),
             Status = "PROPOSED", SampleStatus = sampleStatus, CreatedByUserId = actor.UserId,
             CreatedBy = actor.DisplayName, CreatedAt = DateTimeOffset.UtcNow, Version = 1
         };
@@ -158,6 +160,9 @@ public sealed class PlanningController(GrowthDbContext db, CurrentActor actor, G
         if (rejectionReason?.Length > 1000)
             return BadRequest(new { code = "VALIDATION_ERROR", message = "Lý do review tối đa 1000 ký tự." });
 
+        var currentRules = await RulesAsync(ct);
+        if (request.Status == "APPROVED" && item.RuleVersion != RuleName(currentRules.PolicyVersion))
+            return Conflict(new { code = "RULES_CHANGED", message = "Cấu hình đã thay đổi sau khi lập đề xuất. Giữ hồ sơ cũ và tạo đề xuất đánh giá mới trước khi duyệt." });
         var previous = item.Status;
         item.Status = request.Status;
         item.ReviewedByUserId = actor.UserId;

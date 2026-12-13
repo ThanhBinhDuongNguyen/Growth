@@ -7,6 +7,7 @@ public static class UiDemoSeed
 {
     public static async Task InitializeAsync(GrowthDbContext db)
     {
+        await CompleteDemoSeed.InitializeAsync(db);
         const string marker = "ui-demo-v1";
         const string legal = "LE-DEMO", shop = "SHOP-DEMO", channel = "TIKTOK";
         if (await db.AuditRecords.AnyAsync(x => x.ActorId == marker)) return;
@@ -32,7 +33,7 @@ public static class UiDemoSeed
                 State = i % 8 == 0 ? "CANCELLED" : "DELIVERED", NetMinor = 349000 + i * 10000, OccurredAt = at, SourceRef = "UI DEMO OMS snapshot " + order, PayloadHash = marker });
             if (i % 5 != 0)
             {
-                db.ConversionEvents.Add(new ConversionEvent { LegalEntityId = legal, ShopId = shop, Channel = channel, Platform = "TIKTOK", MeasurementSource = "DEMO", EventId = "UI-DEMO-EVENT-" + i, CampaignId = campaign, ValueMinor = 349000 + i * 10000, OccurredAt = at });
+                db.ConversionEvents.Add(new ConversionEvent { LegalEntityId = legal, ShopId = shop, Channel = channel, Platform = "TIKTOK", MeasurementSource = "DEMO", EventId = "UI-DEMO-EVENT-" + i, CampaignId = campaign, ValueMinor = 349000 + i * 10000, OccurredAt = at, OrderId = order, OrderOccurredAt = at, SourceReference = "DEMO source " + order });
                 db.AttributionAssignments.Add(new AttributionAssignment { LegalEntityId = legal, ShopId = shop, Channel = channel, OrderId = order, CampaignId = campaign, SignalType = "EVENT", EvidenceRef = "UI-DEMO-EVENT-" + i, ComputedAt = now });
             }
             db.IncomeObservations.Add(new IncomeObservation { LegalEntityId = legal, ShopId = shop, Channel = channel, SourceRowId = "UI-DEMO-INCOME-" + i, OrderId = order, TransactionType = "SETTLEMENT", AmountMinor = 320000 + i * 9000, PayloadHash = marker });

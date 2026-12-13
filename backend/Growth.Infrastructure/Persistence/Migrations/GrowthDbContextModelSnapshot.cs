@@ -17,6 +17,58 @@ namespace Growth.Infrastructure.Persistence.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.15");
 
+            modelBuilder.Entity("Growth.Domain.AdvertisingGovernance", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("ActorId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset>("At")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Channel")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("DataJson")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LegalEntityId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Reason")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Reference")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ShopId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Version")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("LegalEntityId", "ShopId", "Channel", "Kind", "Reference", "Version")
+                        .IsUnique();
+
+                    b.ToTable("AdvertisingGovernance");
+                });
+
             modelBuilder.Entity("Growth.Domain.AttributionAssignment", b =>
                 {
                     b.Property<int>("Id")
@@ -53,6 +105,9 @@ namespace Growth.Infrastructure.Persistence.Migrations
                     b.Property<int>("PolicyVersion")
                         .HasColumnType("INTEGER");
 
+                    b.Property<DateTimeOffset?>("RevokedAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("ShopId")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -70,7 +125,8 @@ namespace Growth.Infrastructure.Persistence.Migrations
                     b.HasKey("Id");
 
                     b.HasIndex("LegalEntityId", "ShopId", "Channel", "OrderId", "Model", "CampaignId")
-                        .IsUnique();
+                        .IsUnique()
+                        .HasFilter("\"RevokedAt\" IS NULL");
 
                     b.ToTable("AttributionAssignments");
                 });
@@ -193,12 +249,21 @@ namespace Growth.Infrastructure.Persistence.Migrations
                     b.Property<DateTimeOffset>("OccurredAt")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("OrderId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTimeOffset?>("OrderOccurredAt")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("Platform")
                         .IsRequired()
                         .HasColumnType("TEXT");
 
                     b.Property<string>("ShopId")
                         .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("SourceReference")
                         .HasColumnType("TEXT");
 
                     b.Property<long?>("ValueMinor")
@@ -280,6 +345,46 @@ namespace Growth.Infrastructure.Persistence.Migrations
                         .IsUnique();
 
                     b.ToTable("ExceptionCases");
+                });
+
+            modelBuilder.Entity("Growth.Domain.GrowthPolicy", b =>
+                {
+                    b.Property<string>("LegalEntityId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ShopId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Channel")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AttributionModel")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int?>("AttributionWindowDays")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<int?>("MinimumSampleSize")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<long?>("MinimumSpendMinor")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTimeOffset>("UpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("UpdatedBy")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("LegalEntityId", "ShopId", "Channel");
+
+                    b.ToTable("GrowthPolicies");
                 });
 
             modelBuilder.Entity("Growth.Domain.IdempotencyRecord", b =>
